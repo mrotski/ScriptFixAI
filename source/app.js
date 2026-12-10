@@ -23,7 +23,6 @@
   });
   const DEFAULT_ENDPOINT = 'https://api.openai.com/v1/chat/completions';
   const MAX_SAVED_CHATS = 40;
-  const DEVELOPER_ACCESS_CODE = '4985';
   const DEFAULT_MODEL = 'gpt-4.1-mini';
   const DEFAULT_PUTER_MODEL = 'gpt-5-nano';
   const OPENAI_MODEL_CHOICES = [
@@ -400,19 +399,27 @@
       content.textContent = `Couldn’t load source/versioninfo.txt. ${error.message}`;
     }
   }
-  let developerUnlocked = false;
   let developerFileName = '';
-  function unlockDeveloperTools() {
-    if ($('developerCode').value.trim() !== DEVELOPER_ACCESS_CODE) {
-      $('developerGateMessage').textContent = 'That code did not match. Try again.';
-      $('developerCode').select();
-      return;
-    }
-    developerUnlocked = true;
-    $('developerGate').hidden = true;
-    $('developerEditor').hidden = false;
-    $('jsonEditorStatus').textContent = 'Paste JSON below or open a .json file.';
-    $('jsonEditor').focus();
+  function isJsonOrganizerEnabled() {
+    return $('developerOptionsEnabled').checked && $('jsonOrganizerToggle').checked;
+  }
+  function renderDeveloperOptions() {
+    const enabled = $('developerOptionsEnabled').checked;
+    const jsonRow = $('jsonOrganizerToggle').closest('.setting-toggle-row');
+    const betaRow = $('betaFeaturesToggle').closest('.setting-toggle-row');
+    $('jsonOrganizerToggle').disabled = !enabled;
+    $('betaFeaturesToggle').disabled = !enabled;
+    jsonRow.classList.toggle('is-disabled', !enabled);
+    betaRow.classList.toggle('is-disabled', !enabled);
+    jsonRow.setAttribute('aria-disabled', String(!enabled));
+    betaRow.setAttribute('aria-disabled', String(!enabled));
+    const organizerOpen = isJsonOrganizerEnabled();
+    $('chatInterface').hidden = organizerOpen;
+    $('jsonOrganizerView').hidden = !organizerOpen;
+  }
+  function applyDeveloperOptions() {
+    renderDeveloperOptions();
+    if (isJsonOrganizerEnabled() && dialog.open) dialog.close();
   }
   function sortJsonValue(value, field, descending) {
     let sortedArrays = 0;
@@ -440,7 +447,7 @@
     return { value: visit(value), sortedArrays };
   }
   function formatJsonEditor(sortArrays) {
-    if (!developerUnlocked) return;
+    if (!isJsonOrganizerEnabled()) return;
     const editor = $('jsonEditor');
     try {
       const parsed = JSON.parse(editor.value);
@@ -458,7 +465,7 @@
     }
   }
   function downloadJsonEditor() {
-    if (!developerUnlocked) return;
+    if (!isJsonOrganizerEnabled()) return;
     try {
       const text = JSON.stringify(JSON.parse($('jsonEditor').value), null, 2);
       const blobUrl = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
@@ -577,7 +584,6 @@
     showToast(`Imported ${keptImported} chat${keptImported === 1 ? '' : 's'}.`);
   }
   function setSettingsCategory(category) {
-    if (category !== 'developer') developerUnlocked = false;
     document.querySelectorAll('[data-settings-tab]').forEach(button => {
       const active = button.dataset.settingsTab === category;
       button.classList.toggle('active', active);
@@ -595,14 +601,6 @@
     }
     if (category === 'version') loadVersionInfo();
     if (category === 'prompts') renderPromptLibrary();
-    if (category === 'developer') {
-      developerUnlocked = false;
-      $('developerGate').hidden = false;
-      $('developerEditor').hidden = true;
-      $('developerCode').value = '';
-      $('developerGateMessage').textContent = 'This is a simple in-app gate, not a secure password.';
-      setTimeout(() => $('developerCode').focus(), 0);
-    }
   }
   function persistChats() {
     if (!activeChat || !activeChat.messages.length) return;
@@ -895,15 +893,31 @@
     });
   }
   document.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => setSettingsCategory(button.dataset.settingsTab)));
-  $('developerUnlock').addEventListener('click', unlockDeveloperTools);
+  $('developerOptionsEnabled').checked = localStorage.getItem('scriptfix.developerOptionsEnabled') === 'true';
+  $('jsonOrganizerToggle').checked = localStorage.getItem('scriptfix.jsonOrganizerEnabled') === 'true';
+  $('betaFeaturesToggle').checked = localStorage.getItem('scriptfix.betaFeaturesEnabled') === 'true';
+  renderDeveloperOptions();
+  $('developerOptionsEnabled').addEventListener('change', event => {
+    localStorage.setItem('scriptfix.developerOptionsEnabled', String(event.target.checked));
+    applyDeveloperOptions();
+  });
+  $('jsonOrganizerToggle').addEventListener('change', event => {
+    localStorage.setItem('scriptfix.jsonOrganizerEnabled', String(event.target.checked));
+    applyDeveloperOptions();
+  });
+  $('betaFeaturesToggle').addEventListener('change', event => {
+    localStorage.setItem('scriptfix.betaFeaturesEnabled', String(event.target.checked));
+    renderDeveloperOptions();
+  });
+  $('returnToChat').addEventListener('click', () => {
+    $('jsonOrganizerToggle').checked = false;
+    $('jsonOrganizerToggle').dispatchEvent(new Event('change'));
+  });
   $('saveCustomPrompt').addEventListener('click', saveCustomPrompt);
   $('cancelCustomPrompt').addEventListener('click', resetPromptForm);
-  $('developerCode').addEventListener('keydown', event => {
-    if (event.key === 'Enter') { event.preventDefault(); unlockDeveloperTools(); }
-  });
   $('openJsonFile').addEventListener('click', () => $('jsonFilePicker').click());
   $('jsonFilePicker').addEventListener('change', async event => {
-    if (!developerUnlocked) { event.target.value = ''; return; }
+    if (!isJsonOrganizerEnabled()) { event.target.value = ''; return; }
     const file = event.target.files?.[0];
     if (!file) return;
     try {

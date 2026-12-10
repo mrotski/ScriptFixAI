@@ -1,8 +1,12 @@
-ScriptFix AI 2.5.0
+ScriptFix AI 2.5.1
+
+What's new in 2.5.1
+- Replaced the Developer PIN with a saved developer-options switch, plus JSON Organizer and beta-feature toggles.
+- Open the JSON Organizer in the main workspace and return to chat with one click.
+- Fixed a crash that occurred when saving chat history.
 
 What's new in 2.5.0
 - Added five soft accent palettes to Appearance: Sage, Rose, Lavender, Sky, and Peach. The selected palette is saved in this browser and works in light and dark mode.
-- Fixed a crash that occurred when saving chat history.
 
 
 What's new in 2.4.0

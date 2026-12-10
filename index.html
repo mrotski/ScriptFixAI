@@ -41,6 +41,7 @@
         <div class="sidebar-footer"><span class="privacy-icon">◈</span><span>Chats are saved in this browser.</span></div>
       </aside>
       <section class="chat-area">
+        <div id="chatInterface" class="chat-interface">
         <div class="chat-scroll" id="chatScroll">
           <div class="welcome" id="welcome">
             <div class="orb-wrap"><div class="orb"><span>✳</span></div><span class="orb-spark spark-one">✦</span><span class="orb-spark spark-two">✧</span></div>
@@ -64,6 +65,33 @@
           <div class="disclaimer"><span class="sparkle">✳</span> AI can make mistakes. Please check your code before doing stuff with it.</div>
         </div>
         <input type="file" id="fileInput" multiple accept=".js,.jsx,.ts,.tsx,.py,.cpp,.c,.h,.hpp,.cs,.java,.go,.rs,.php,.rb,.swift,.kt,.sh,.ps1,.html,.css,.json,.sql,.txt,.lua,.r,.yaml,.yml,.toml,.xml,.md" hidden />
+        </div>
+        <section id="jsonOrganizerView" class="json-organizer-view" hidden aria-label="JSON organizer">
+          <header class="json-organizer-header">
+            <div><div class="dialog-kicker">DEVELOPER TOOL</div><h1>JSON organizer</h1></div>
+            <button id="returnToChat" type="button" class="save-button developer-secondary">Return to chat</button>
+          </header>
+          <div class="developer-editor">
+            <p class="dialog-intro">Edit a JSON export, sort object keys, and sort matching item lists by a field such as title or author. Your original file is not changed.</p>
+            <div class="developer-file-row">
+              <button id="openJsonFile" type="button" class="save-button developer-secondary">Open .json</button>
+              <span id="jsonFileName" class="developer-file-name">No file selected</span>
+              <input id="jsonFilePicker" type="file" accept=".json,application/json" hidden />
+            </div>
+            <label for="jsonSortField">Sort arrays of objects by</label>
+            <div class="developer-sort-row">
+              <input id="jsonSortField" type="text" value="title" placeholder="For example: title" />
+              <select id="jsonSortOrder" class="provider-select" aria-label="Sort order"><option value="asc">A to Z</option><option value="desc">Z to A</option></select>
+            </div>
+            <div class="developer-actions">
+              <button id="sortJson" type="button" class="save-button">Sort &amp; format</button>
+              <button id="formatJson" type="button" class="save-button developer-secondary">Format only</button>
+              <button id="downloadJson" type="button" class="save-button developer-secondary">Download JSON</button>
+            </div>
+            <p id="jsonEditorStatus" class="developer-note" aria-live="polite">Paste JSON below or open a .json file.</p>
+            <textarea id="jsonEditor" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON text editor" placeholder="Paste a JSON export here…"></textarea>
+          </div>
+        </section>
       </section>
     </section>
   </main>
@@ -165,33 +193,10 @@
             <pre id="versionInfoContent" class="version-info-content" aria-live="polite">Loading version information…</pre>
           </section>
           <section class="settings-page" data-settings-page="developer" hidden>
-            <div id="developerGate" class="developer-gate">
-              <p class="dialog-intro">Enter the developer code to open the JSON organizer.</p>
-              <label for="developerCode">Access code</label>
-              <input id="developerCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter code" />
-              <button id="developerUnlock" type="button" class="save-button developer-unlock">Unlock</button>
-              <p id="developerGateMessage" class="developer-note" aria-live="polite">This is a simple in-app gate, not a secure password.</p>
-            </div>
-            <div id="developerEditor" class="developer-editor" hidden>
-              <p class="dialog-intro">Edit a JSON export, sort object keys, and sort matching item lists by a field such as title or author. Your original file is not changed.</p>
-              <div class="developer-file-row">
-                <button id="openJsonFile" type="button" class="save-button developer-secondary">Open .json</button>
-                <span id="jsonFileName" class="developer-file-name">No file selected</span>
-                <input id="jsonFilePicker" type="file" accept=".json,application/json" hidden />
-              </div>
-              <label for="jsonSortField">Sort arrays of objects by</label>
-              <div class="developer-sort-row">
-                <input id="jsonSortField" type="text" value="title" placeholder="For example: title" />
-                <select id="jsonSortOrder" class="provider-select" aria-label="Sort order"><option value="asc">A to Z</option><option value="desc">Z to A</option></select>
-              </div>
-              <div class="developer-actions">
-                <button id="sortJson" type="button" class="save-button">Sort &amp; format</button>
-                <button id="formatJson" type="button" class="save-button developer-secondary">Format only</button>
-                <button id="downloadJson" type="button" class="save-button developer-secondary">Download JSON</button>
-              </div>
-              <p id="jsonEditorStatus" class="developer-note" aria-live="polite">Paste JSON below or open a .json file.</p>
-              <textarea id="jsonEditor" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON text editor" placeholder="Paste a JSON export here…"></textarea>
-            </div>
+            <p class="dialog-intro">Enable developer tools and choose which options are available on this device.</p>
+            <label class="setting-toggle-row" for="developerOptionsEnabled"><span><strong>Enable developer options</strong><small>Turn on the developer controls below.</small></span><input id="developerOptionsEnabled" type="checkbox" /><i aria-hidden="true"></i></label>
+            <label class="setting-toggle-row developer-feature-toggle" for="jsonOrganizerToggle"><span><strong>JSON organizer</strong><small>Replace the chat workspace with the JSON organizer.</small></span><input id="jsonOrganizerToggle" type="checkbox" /><i aria-hidden="true"></i></label>
+            <label class="setting-toggle-row developer-feature-toggle" for="betaFeaturesToggle"><span><strong>Unlock beta features</strong><small>Enable experimental features as they become available.</small></span><input id="betaFeaturesToggle" type="checkbox" /><i aria-hidden="true"></i></label>
           </section>
           <section class="settings-page" data-settings-page="privacy" hidden>
             <p class="dialog-intro">Your saved chats and settings stay in this browser on this device.</p>
