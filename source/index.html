@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#92969e" />
+  <link rel="icon" href="source/app-icon.ico" sizes="any" />
+  <title>ScriptFix AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="source/styles.css" />
+</head>
+<body>
+  <div id="appBootScreen" style="position:fixed;inset:0;z-index:1000;display:grid;place-items:center;background:#92969e;color:#454b50;font:14px 'DM Sans',sans-serif;text-align:center">
+    <div><div style="width:34px;height:34px;margin:0 auto 14px;border:3px solid #ffffff70;border-top-color:#718579;border-radius:50%;animation:bootSpin .8s linear infinite"></div><strong id="appBootTitle">Opening ScriptFix AI…</strong><p id="appBootMessage" style="max-width:300px;color:#626970;font-size:12px;line-height:1.6">Preparing your workspace.</p></div>
+    <style>@keyframes bootSpin{to{transform:rotate(360deg)}}#appBootScreen[hidden]{display:none!important}</style>
+  </div>
+  <main class="window">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="ScriptFix AI home"><span class="brand-mark"><img src="source/logo.svg" alt="" /></span><span>scriptfix<span class="brand-ai">.ai</span></span></a>
+      <span class="top-note"><i class="status-dot"></i> Your coding assistant</span>
+        <div class="topbar-actions">
+        <button id="sidebarToggle" class="sidebar-toggle" type="button" aria-label="Open chat history" aria-controls="sidebar" aria-expanded="false">☰</button>
+        <button id="apiKeyButton" class="api-key-button" title="Add or update your API key"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8m-3 3 3 3m-6 0 3 3"/></svg><span>API key</span></button>
+        <button class="settings-button" id="settingsButton" title="AI settings" aria-label="AI settings"><svg viewBox="0 0 24 24"><path d="M12 8.3a3.7 3.7 0 1 0 0 7.4 3.7 3.7 0 0 0 0-7.4Zm9.1 4.8v-2.2l-2.3-.7a7.6 7.6 0 0 0-.7-1.7l1.2-2.1-1.6-1.6-2.1 1.2a7.6 7.6 0 0 0-1.7-.7L13.2 3h-2.3l-.7 2.3a7.6 7.6 0 0 0-1.7.7L6.4 4.8 4.8 6.4 6 8.5a7.6 7.6 0 0 0-.7 1.7l-2.3.7v2.3l2.3.7a7.6 7.6 0 0 0 .7 1.7l-1.2 2.1 1.6 1.6 2.1-1.2a7.6 7.6 0 0 0 1.7.7l.7 2.3h2.3l.7-2.3a7.6 7.6 0 0 0 1.7-.7l2.1 1.2 1.6-1.6L18 15.6a7.6 7.6 0 0 0 .7-1.7Z"/></svg></button>
+          <div id="desktopControls" class="desktop-controls" hidden aria-label="Window controls"><button type="button" data-window-action="minimize" aria-label="Minimize" title="Minimize">−</button><button type="button" data-window-action="maximize" aria-label="Maximize" title="Maximize">□</button><button type="button" data-window-action="close" aria-label="Close" title="Close">×</button></div>
+      </div>
+    </header>
+    <section class="workspace">
+      <aside class="sidebar" id="sidebar">
+        <div class="side-eyebrow">YOUR WORKSPACE</div>
+        <button id="newChat" class="new-chat"><span>＋</span> New conversation <kbd>⌘ K</kbd></button>
+        <div class="history-heading"><span class="side-label">RECENT CHATS</span><span class="history-tools"><button id="exportChats" class="clear-history" title="Export chats as Markdown" aria-label="Export chats as Markdown">MD</button><button id="backupChats" class="clear-history" title="Download restorable chat backup" aria-label="Download chat backup">Backup</button><button id="importChats" class="clear-history" title="Import a chat backup" aria-label="Import chat backup">Import</button><button id="clearHistory" class="clear-history" title="Clear saved chats">Clear</button></span></div>
+        <input id="chatArchivePicker" type="file" accept=".json,application/json" hidden />
+        <input id="chatSearch" class="chat-search" type="search" placeholder="Search chats…" aria-label="Search saved chats" />
+        <div id="chatHistory" class="chat-history" aria-label="Saved chats"></div>
+        <div class="side-label">GET STARTED</div>
+        <div class="hint-card"><div class="hint-icon">↥</div><div><strong>Drop in a script</strong><p>or click below to pick a file</p></div></div>
+        <button id="uploadSide" class="upload-side">Select a file to upload <span>↗</span></button>
+        <div class="sidebar-footer"><span class="privacy-icon">◈</span><span>Chats are saved in this browser.</span></div>
+      </aside>
+      <section class="chat-area">
+        <div class="chat-scroll" id="chatScroll">
+          <div class="welcome" id="welcome">
+            <div class="orb-wrap"><div class="orb"><span>✳</span></div><span class="orb-spark spark-one">✦</span><span class="orb-spark spark-two">✧</span></div>
+            <div class="welcome-kicker">START A NEW CHAT</div>
+            <h1>What are we<br/><span>working on?</span></h1>
+            <p id="welcomeDescription">Fix bugs, build useful tools, or understand code—one conversation at a time.</p>
+            <div class="mode-picker" role="group" aria-label="Choose a chat mode">
+              <button class="mode-choice selected" type="button" data-mode="fix" aria-pressed="true"><span class="mode-symbol">⌕</span><span><strong>Fix code</strong><small>Debug and improve</small></span></button>
+              <button class="mode-choice" type="button" data-mode="create" aria-pressed="false"><span class="mode-symbol">✳</span><span><strong>Create code</strong><small>Build something new</small></span></button>
+              <button class="mode-choice" type="button" data-mode="talk" aria-pressed="false"><span class="mode-symbol">⌁</span><span><strong>Talk about code</strong><small>Ask, learn, and explore</small></span></button>
+            </div>
+            <div class="suggestions"><button class="suggestion" data-prompt="Help me find and fix the bug in this code.">⌕ <span>Find a bug</span> <b>↗</b></button><button class="suggestion" data-prompt="Review this code, explain potential problems, and suggest an improved version.">✳ <span>Review my code</span> <b>↗</b></button><button class="suggestion" data-prompt="Explain what this code does, step by step.">⌁ <span>Explain this script</span> <b>↗</b></button></div>
+          </div>
+          <div id="messages" class="messages" aria-live="polite"></div>
+        </div>
+        <div class="composer-wrap">
+          <div class="composer" id="composer">
+            <textarea id="prompt" rows="1" placeholder="Tell me what’s going wrong…" aria-label="Message ScriptFix AI"></textarea>
+            <div class="composer-bottom"><div class="composer-tools"><button class="tool-button" id="attachButton"><span class="attach-icon">＋</span><span>Add files</span></button><span class="tool-divider"></span><span id="fileLabel" class="file-label"></span></div><div class="send-side"><select id="promptPreset" class="prompt-preset" aria-label="Prompt preset"><option value="">Prompt preset</option><option value="Explain this code simply, using plain language and a small example if helpful.">Explain simply</option><option value="Review this code for correctness, security, performance, and maintainability.">Production review</option><option value="Review this code for security risks and suggest safer alternatives.">Security review</option><option value="Help me write tests for this code. Explain what each test covers.">Write tests</option></select><span class="send-hint">ENTER TO SEND</span><button id="sendButton" class="send-button" aria-label="Send message"><span>↑</span></button></div></div>
+          </div>
+          <div class="disclaimer"><span class="sparkle">✳</span> AI can make mistakes. Please check your code before doing stuff with it.</div>
+        </div>
+        <input type="file" id="fileInput" multiple accept=".js,.jsx,.ts,.tsx,.py,.cpp,.c,.h,.hpp,.cs,.java,.go,.rs,.php,.rb,.swift,.kt,.sh,.ps1,.html,.css,.json,.sql,.txt,.lua,.r,.yaml,.yml,.toml,.xml,.md" hidden />
+      </section>
+    </section>
+  </main>
+  <section id="ollamaSetupScreen" class="setup-screen" hidden role="status" aria-live="polite">
+    <div class="setup-card">
+      <div class="setup-spinner" aria-hidden="true"></div>
+      <div class="dialog-kicker">ONE-TIME LOCAL SETUP</div>
+      <h1 id="setupTitle">Preparing your desktop AI</h1>
+      <p id="setupDescription">Downloading and installing Ollama. This can take a few minutes; ScriptFix will continue automatically when it’s ready.</p>
+      <div class="setup-progress"><i></i></div>
+      <button id="setupContinue" type="button" hidden>Continue without local AI</button>
+    </div>
+  </section>
+  <dialog id="settingsDialog" class="settings-dialog">
+    <form method="dialog" id="settingsForm">
+      <div class="dialog-head"><div><div class="dialog-kicker">PERSONALISE YOUR SETUP</div><h2>AI settings</h2></div><button class="close-button" value="cancel" aria-label="Close">×</button></div>
+      <div class="settings-layout">
+        <nav class="settings-nav" aria-label="Settings categories">
+          <button type="button" class="settings-nav-item active" data-settings-tab="provider" aria-current="page">AI provider</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="appearance">Appearance</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="usage">Usage</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="prompts">Prompt library</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="version">Info of this version</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="developer">Developer</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="privacy">Privacy &amp; data</button>
+        </nav>
+        <div class="settings-content">
+          <section class="settings-page active" data-settings-page="provider">
+            <p class="dialog-intro">Choose where your code is processed. Local Ollama runs on this computer and needs no API key or credits.</p>
+            <label for="provider">AI provider</label><select id="provider" class="provider-select"><option value="local">Local Ollama — on this computer</option><option value="puter">Puter Cloud — no API key</option><option value="cloud">OpenAI-compatible API</option></select>
+            <label for="apiKey" id="apiKeyLabel">API key</label><input id="apiKey" class="cloud-setting" type="password" placeholder="sk-…" autocomplete="off" />
+            <div class="field-row"><div><label for="model">Model</label><input id="model" type="text" placeholder="llama3.2" /><select id="modelPicker" class="provider-select" aria-label="Choose an AI model" hidden></select><p id="modelPickerNote" class="model-picker-note" hidden></p><div id="modelDetails" class="model-details" hidden></div></div><div class="cloud-setting"><label for="endpoint">API endpoint</label><input id="endpoint" type="url" placeholder="https://api.openai.com/v1/chat/completions" /></div></div>
+            <div id="localNote" class="dialog-note">Use the model shelf below to find and download a local coding model. Ollama is needed as the model runner; ScriptFix can start it for you.</div>
+            <div id="modelShelf" class="model-shelf" hidden>
+              <label for="modelSearch">Find a ready-to-use model</label><input id="modelSearch" type="search" placeholder="Search coding models…" />
+              <button id="installOllama" type="button" class="save-button install-ollama" hidden>Install Ollama automatically</button>
+              <div class="model-shelf-row"><select id="modelCatalog" class="provider-select" aria-label="Available models"></select><button id="installModel" type="button" class="save-button">Download</button></div>
+              <p id="modelStatus" class="model-status" aria-live="polite">Choose a model to see whether it is installed.</p>
+              <div class="model-links"><a href="https://ollama.com/search" target="_blank" rel="noopener noreferrer">Browse all models</a><a href="https://ollama.com/download/windows" target="_blank" rel="noopener noreferrer">Official download page</a></div>
+            </div>
+            <div id="puterNote" class="dialog-note" hidden>Uses Puter Cloud with a lightweight model. No API key is needed, but Puter may ask you to sign in. Your messages and code are sent to Puter for processing; usage follows Puter account limits and terms.</div>
+            <div id="cloudNote" class="dialog-note cloud-setting">Your API key is saved only in this browser. The selected API provider processes code you send it.</div>
+          </section>
+          <section class="settings-page" data-settings-page="appearance" hidden>
+            <p class="dialog-intro">Adjust how ScriptFix AI looks on this device.</p>
+            <label class="setting-toggle-row" for="darkModeToggle"><span><strong>Dark mode</strong><small>Use a calm dark palette throughout the app.</small></span><input id="darkModeToggle" type="checkbox" /><i aria-hidden="true"></i></label>
+            <div class="palette-setting">
+              <div class="palette-heading"><strong>Accent color</strong><small>Choose a soft pastel for highlights and glass surfaces.</small></div>
+              <div class="palette-options" role="group" aria-label="Choose an accent color">
+                <button class="palette-choice" type="button" data-palette="sage" aria-pressed="true"><i></i><span>Sage</span></button>
+                <button class="palette-choice" type="button" data-palette="rose" aria-pressed="false"><i></i><span>Rose</span></button>
+                <button class="palette-choice" type="button" data-palette="lavender" aria-pressed="false"><i></i><span>Lavender</span></button>
+                <button class="palette-choice" type="button" data-palette="sky" aria-pressed="false"><i></i><span>Sky</span></button>
+                <button class="palette-choice" type="button" data-palette="peach" aria-pressed="false"><i></i><span>Peach</span></button>
+              </div>
+              <p class="palette-note">Changes apply immediately and are saved in this browser.</p>
+            </div>
+          </section>
+          <section class="settings-page" data-settings-page="usage" hidden>
+            <p class="dialog-intro">See your Puter account’s live monthly allowance, or track a budget for your API model.</p>
+            <div id="puterUsagePanel" class="usage-dashboard" hidden>
+              <div class="usage-model-line"><span>Puter Cloud · account allowance</span><button id="refreshPuterUsage" type="button" class="usage-edit">Refresh</button></div>
+              <div id="puterUsagePercent" class="usage-percent">Loading…</div>
+              <div id="puterUsageMeter" class="usage-meter" role="meter" aria-label="Puter monthly allowance remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="puterUsageMeterFill"></i></div>
+              <div class="usage-totals"><span id="puterUsageSpent"></span><strong id="puterUsageRemaining"></strong></div>
+              <p id="puterUsageNote" class="usage-note">Usage is provided by Puter and may take a short time to update.</p>
+            </div>
+            <div id="usageSetup" class="usage-setup">
+              <div class="usage-model-line"><span>API model</span><strong id="usageSelectedModel">—</strong></div>
+              <label for="usageBudget">Monthly budget (USD)</label><input id="usageBudget" type="number" min="0.01" step="0.01" placeholder="For example, 10.00" />
+              <div id="usageCustomRates" class="field-row usage-rates" hidden>
+                <div><label for="usageInputRate">Input price / 1M tokens</label><input id="usageInputRate" type="number" min="0" step="0.001" /></div>
+                <div><label for="usageOutputRate">Output price / 1M tokens</label><input id="usageOutputRate" type="number" min="0" step="0.001" /></div>
+              </div>
+              <p id="usageSetupNote" class="usage-note">ScriptFix uses your selected API model automatically. Known model prices are filled in; for an unlisted model, add its input and output prices.</p>
+              <button id="startUsageTracking" type="button" class="save-button">Start tracking</button>
+            </div>
+            <div id="usageDashboard" class="usage-dashboard" hidden>
+              <div class="usage-model-line"><span id="usageCurrentModel"></span><button id="editUsage" type="button" class="usage-edit">Change</button></div>
+              <div id="usagePercent" class="usage-percent">100% left</div>
+              <div id="usageMeter" class="usage-meter" role="meter" aria-label="Monthly budget remaining" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i id="usageMeterFill"></i></div>
+              <div class="usage-totals"><span id="usageSpent">$0.00 spent</span><strong id="usageRemaining">$0.00 left</strong></div>
+              <p id="usageMonth" class="usage-note"></p>
+              <p id="usageTokenNote" class="usage-note">Estimates use usage data returned by the API. Check your provider’s billing page for the exact balance.</p>
+            </div>
+          </section>
+          <section class="settings-page" data-settings-page="prompts" hidden>
+            <p class="dialog-intro">Save instructions you reuse. They appear in the prompt menu beside the message box.</p>
+            <label for="customPromptTitle">Prompt name</label>
+            <input id="customPromptTitle" type="text" maxlength="48" placeholder="For example: Explain for beginners" />
+            <label for="customPromptText">Instructions</label>
+            <textarea id="customPromptText" class="custom-prompt-text" maxlength="3000" placeholder="Write the instruction to add to your message…"></textarea>
+            <div class="prompt-library-actions"><button id="saveCustomPrompt" type="button" class="save-button">Save prompt</button><button id="cancelCustomPrompt" type="button" class="clear-button" hidden>Cancel edit</button></div>
+            <p id="promptLibraryStatus" class="usage-note" aria-live="polite">Prompts are stored in this browser.</p>
+            <div id="customPromptList" class="custom-prompt-list"></div>
+          </section>
+          <section class="settings-page" data-settings-page="version" hidden>
+            <p class="dialog-intro">Release notes, fixed bugs, and known issues for this version.</p>
+            <pre id="versionInfoContent" class="version-info-content" aria-live="polite">Loading version information…</pre>
+          </section>
+          <section class="settings-page" data-settings-page="developer" hidden>
+            <div id="developerGate" class="developer-gate">
+              <p class="dialog-intro">Enter the developer code to open the JSON organizer.</p>
+              <label for="developerCode">Access code</label>
+              <input id="developerCode" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter code" />
+              <button id="developerUnlock" type="button" class="save-button developer-unlock">Unlock</button>
+              <p id="developerGateMessage" class="developer-note" aria-live="polite">This is a simple in-app gate, not a secure password.</p>
+            </div>
+            <div id="developerEditor" class="developer-editor" hidden>
+              <p class="dialog-intro">Edit a JSON export, sort object keys, and sort matching item lists by a field such as title or author. Your original file is not changed.</p>
+              <div class="developer-file-row">
+                <button id="openJsonFile" type="button" class="save-button developer-secondary">Open .json</button>
+                <span id="jsonFileName" class="developer-file-name">No file selected</span>
+                <input id="jsonFilePicker" type="file" accept=".json,application/json" hidden />
+              </div>
+              <label for="jsonSortField">Sort arrays of objects by</label>
+              <div class="developer-sort-row">
+                <input id="jsonSortField" type="text" value="title" placeholder="For example: title" />
+                <select id="jsonSortOrder" class="provider-select" aria-label="Sort order"><option value="asc">A to Z</option><option value="desc">Z to A</option></select>
+              </div>
+              <div class="developer-actions">
+                <button id="sortJson" type="button" class="save-button">Sort &amp; format</button>
+                <button id="formatJson" type="button" class="save-button developer-secondary">Format only</button>
+                <button id="downloadJson" type="button" class="save-button developer-secondary">Download JSON</button>
+              </div>
+              <p id="jsonEditorStatus" class="developer-note" aria-live="polite">Paste JSON below or open a .json file.</p>
+              <textarea id="jsonEditor" class="json-editor" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="JSON text editor" placeholder="Paste a JSON export here…"></textarea>
+            </div>
+          </section>
+          <section class="settings-page" data-settings-page="privacy" hidden>
+            <p class="dialog-intro">Your saved chats and settings stay in this browser on this device.</p>
+            <div class="privacy-setting"><strong>Local Ollama</strong><span>Processes code on this computer.</span></div>
+            <div class="privacy-setting"><strong>Cloud providers</strong><span>Receive the messages and code you send while that provider is selected.</span></div>
+            <button type="button" id="clearKey" class="clear-button">Clear saved API key</button>
+          </section>
+        </div>
+      </div>
+      <div class="dialog-actions"><span class="settings-save-hint">Changes are saved on this device.</span><button type="button" id="saveSettings" class="save-button">Save settings <span>↗</span></button></div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status"></div>
+  <span id="appVersion" class="app-version" aria-label="App version"></span>
+  <script src="source/app.js"></script>
+</body>
+</html>

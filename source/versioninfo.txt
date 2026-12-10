@@ -2,6 +2,7 @@ ScriptFix AI 2.5.0
 
 What's new in 2.5.0
 - Added five soft accent palettes to Appearance: Sage, Rose, Lavender, Sky, and Peach. The selected palette is saved in this browser and works in light and dark mode.
+- Fixed a crash that occurred when saving chat history.
 
 
 What's new in 2.4.0

@@ -618,7 +618,6 @@
       catch { showToast('Chat history could not be saved because this browser is out of storage.'); }
     }
     renderChatHistory();
-    updateDesktopPromo();
   }
   function renderChatHistory() {
     const list = $('chatHistory'); list.replaceChildren();
