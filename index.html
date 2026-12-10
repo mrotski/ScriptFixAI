@@ -60,7 +60,7 @@
         <div class="composer-wrap">
           <div class="composer" id="composer">
             <textarea id="prompt" rows="1" placeholder="Tell me what’s going wrong…" aria-label="Message ScriptFix AI"></textarea>
-            <div class="composer-bottom"><div class="composer-tools"><button class="tool-button" id="attachButton"><span class="attach-icon">＋</span><span>Add files</span></button><span class="tool-divider"></span><span id="fileLabel" class="file-label"></span></div><div class="send-side"><select id="promptPreset" class="prompt-preset" aria-label="Prompt preset"><option value="">Prompt preset</option><option value="Explain this code simply, using plain language and a small example if helpful.">Explain simply</option><option value="Review this code for correctness, security, performance, and maintainability.">Production review</option><option value="Review this code for security risks and suggest safer alternatives.">Security review</option><option value="Help me write tests for this code. Explain what each test covers.">Write tests</option></select><span class="send-hint">ENTER TO SEND</span><button id="sendButton" class="send-button" aria-label="Send message"><span>↑</span></button></div></div>
+            <div class="composer-bottom"><div class="composer-tools"><button class="tool-button" id="attachButton"><span class="attach-icon">＋</span><span>Add files</span></button><span class="tool-divider"></span><span id="fileLabel" class="file-label" data-no-translate="true"></span></div><div class="send-side"><select id="promptPreset" class="prompt-preset" aria-label="Prompt preset"><option value="">Prompt preset</option><option value="Explain this code simply, using plain language and a small example if helpful.">Explain simply</option><option value="Review this code for correctness, security, performance, and maintainability.">Production review</option><option value="Review this code for security risks and suggest safer alternatives.">Security review</option><option value="Help me write tests for this code. Explain what each test covers.">Write tests</option></select><span class="send-hint">ENTER TO SEND</span><button id="sendButton" class="send-button" aria-label="Send message"><span>↑</span></button></div></div>
           </div>
           <div class="disclaimer"><span class="sparkle">✳</span> AI can make mistakes. Please check your code before doing stuff with it.</div>
         </div>
@@ -116,6 +116,7 @@
           <button type="button" class="settings-nav-item" data-settings-tab="prompts">Prompt library</button>
           <button type="button" class="settings-nav-item" data-settings-tab="version">Info of this version</button>
           <button type="button" class="settings-nav-item" data-settings-tab="developer">Developer</button>
+          <button type="button" class="settings-nav-item" data-settings-tab="languages" id="languagesTab" hidden>Languages</button>
           <button type="button" class="settings-nav-item" data-settings-tab="privacy">Privacy &amp; data</button>
         </nav>
         <div class="settings-content">
@@ -198,6 +199,18 @@
             <label class="setting-toggle-row developer-feature-toggle" for="jsonOrganizerToggle"><span><strong>JSON organizer</strong><small>Replace the chat workspace with the JSON organizer.</small></span><input id="jsonOrganizerToggle" type="checkbox" /><i aria-hidden="true"></i></label>
             <label class="setting-toggle-row developer-feature-toggle" for="betaFeaturesToggle"><span><strong>Unlock beta features</strong><small>Enable experimental features as they become available.</small></span><input id="betaFeaturesToggle" type="checkbox" /><i aria-hidden="true"></i></label>
           </section>
+          <section class="settings-page" data-settings-page="languages" id="languagesPage" hidden>
+            <p class="dialog-intro">Choose the language used throughout ScriptFix AI. Language support is currently in beta.</p>
+            <label for="languagePicker">Interface language</label>
+            <select id="languagePicker" class="provider-select">
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="it">Italiano</option>
+              <option value="sv">Svenska</option>
+              <option value="es">Español</option>
+              <option value="el">Ελληνικά</option>
+            </select>
+          </section>
           <section class="settings-page" data-settings-page="privacy" hidden>
             <p class="dialog-intro">Your saved chats and settings stay in this browser on this device.</p>
             <div class="privacy-setting"><strong>Local Ollama</strong><span>Processes code on this computer.</span></div>
@@ -211,6 +224,7 @@
   </dialog>
   <div id="toast" class="toast" role="status"></div>
   <span id="appVersion" class="app-version" aria-label="App version"></span>
+  <script src="source/i18n.js"></script>
   <script src="source/app.js"></script>
 </body>
 </html>

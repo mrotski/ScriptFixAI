@@ -1,4 +1,7 @@
-ScriptFix AI 2.5.1
+ScriptFix AI 2.5.2
+
+What's new in 2.5.2
+- Added beta support for French, Italian, Swedish, Spanish (Spain), and Greek interface languages. Unlock beta features in Developer settings to choose a language.
 
 What's new in 2.5.1
 - Replaced the Developer PIN with a saved developer-options switch, plus JSON Organizer and beta-feature toggles.

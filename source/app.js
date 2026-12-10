@@ -1,6 +1,8 @@
 (() => {
   const appAssetsUrl = new URL('.', document.currentScript.src);
   const $ = (id) => document.getElementById(id);
+  const i18n = window.ScriptFixI18n;
+  const t = (text, values) => i18n.translate(text, values);
   const promptBox = $('prompt'), messages = $('messages'), scroll = $('chatScroll');
   const dialog = $('settingsDialog');
   const sidebarToggle = $('sidebarToggle');
@@ -9,7 +11,7 @@
     const isOpen = open && window.matchMedia('(max-width: 700px), (hover: none) and (pointer: coarse) and (max-width: 900px)').matches;
     appWindow.classList.toggle('sidebar-open', isOpen);
     sidebarToggle.setAttribute('aria-expanded', String(isOpen));
-    sidebarToggle.setAttribute('aria-label', isOpen ? 'Close chat history' : 'Open chat history');
+    sidebarToggle.setAttribute('aria-label', t(isOpen ? 'Close chat history' : 'Open chat history'));
   }
   sidebarToggle.addEventListener('click', () => setMobileSidebarOpen(!appWindow.classList.contains('sidebar-open')));
   document.querySelector('.workspace').addEventListener('click', event => {
@@ -67,13 +69,13 @@
     const bootScreen = $('appBootScreen');
     const bootMessage = $('appBootMessage');
     if (bootScreen) bootScreen.hidden = false;
-    if (bootMessage) bootMessage.textContent = `ScriptFix has crashed with message: ${event.message || 'an app script failed to load'}. Refreshing the website should help!.`;
+    if (bootMessage) bootMessage.textContent = t('ScriptFix has crashed with message: {error}. Refreshing the website should help!.', { error: event.message || t('an app script failed to load') });
   });
   window.addEventListener('unhandledrejection', event => {
     const bootScreen = $('appBootScreen');
     const bootMessage = $('appBootMessage');
     if (bootScreen) bootScreen.hidden = false;
-    if (bootMessage) bootMessage.textContent = `ScriptFix has crashed with message: ${event.reason?.message || 'a startup request failed'}. Refreshing the website should help!.`;
+    if (bootMessage) bootMessage.textContent = t('ScriptFix has crashed with message: {error}. Refreshing the website should help!.', { error: event.reason?.message || t('a startup request failed') });
   });
   let attachedFiles = [], busy = false, activeChat = null, selectedMode = 'fix';
   const modePrompts = {
@@ -150,15 +152,15 @@
     const details = $('modelDetails'); const provider = $('provider')?.value; const model = $('modelPicker').value;
     if (provider === 'local') { details.hidden = true; return; }
     details.hidden = false;
-    details.textContent = MODEL_DETAILS[model] || (provider === 'puter'
+    details.textContent = t(MODEL_DETAILS[model] || (provider === 'puter'
       ? 'Live Puter model · Availability and pricing are shown in your Puter account.'
-      : 'Custom API model · Check your provider for capability and pricing details.');
+      : 'Custom API model · Check your provider for capability and pricing details.'));
   }
   async function loadPuterModelPicker(selected) {
     const picker = $('modelPicker');
     const note = $('modelPickerNote');
     setModelPickerOptions(PUTER_FALLBACK_MODEL_CHOICES, selected);
-    note.hidden = false; note.textContent = 'Loading the models available through your Puter account…';
+    note.hidden = false; note.textContent = t('Loading the models available through your Puter account…');
     try {
       await puterSdkReady;
       if ($('provider').value !== 'puter') return;
@@ -169,10 +171,10 @@
         .map(model => ({ id: model.id, label: `${model.name || model.id}${model.provider ? ` — ${model.provider}` : ''}` }))
         .sort((a, b) => a.label.localeCompare(b.label));
       setModelPickerOptions(choices, selected);
-      note.textContent = `${choices.length} models are available through Puter. Choose one by its plain-language name.`;
+      note.textContent = t('{count} models are available through Puter. Choose one by its plain-language name.', { count: choices.length });
     } catch {
       if ($('provider').value !== 'puter') return;
-      note.textContent = 'Showing popular Puter models. The full list will appear when Puter is available.';
+      note.textContent = t('Showing popular Puter models. The full list will appear when Puter is available.');
     }
     if (picker.hidden) note.hidden = true;
   }
@@ -190,8 +192,8 @@
     $('localNote').hidden = !local;
     $('puterNote').hidden = !puter;
     document.querySelector('[data-settings-page="provider"] .dialog-intro').textContent = desktopApp
-      ? 'Choose where your code is processed. Local Ollama runs on this computer; cloud providers send messages to their service.'
-      : 'Choose a cloud provider for this browser. Local Ollama is available in the Windows app.';
+      ? t('Choose where your code is processed. Local Ollama runs on this computer; cloud providers send messages to their service.')
+      : t('Choose a cloud provider for this browser. Local Ollama is available in the Windows app.');
     if (local) {
       $('model').value = localStorage.getItem('scriptfix.localModel') || DEFAULT_LOCAL_MODEL;
       $('endpoint').value = DEFAULT_LOCAL_ENDPOINT;
@@ -200,16 +202,16 @@
       $('endpoint').value = DEFAULT_ENDPOINT;
     } else {
       setModelPickerOptions(OPENAI_MODEL_CHOICES, localStorage.getItem('scriptfix.model') || DEFAULT_MODEL);
-      $('modelPickerNote').textContent = 'Choose a model by name. ScriptFix saves the technical model ID for you.';
+      $('modelPickerNote').textContent = t('Choose a model by name. ScriptFix saves the technical model ID for you.');
       renderModelDetails();
       $('endpoint').value = localStorage.getItem('scriptfix.endpoint') || DEFAULT_ENDPOINT;
     }
     $('modelShelf').hidden = !localRunner;
-    $('localNote').textContent = desktopApp
+    $('localNote').textContent = t(desktopApp
       ? 'Ollama runs on this computer. Use the shelf to install Ollama and download a model before chatting.'
       : localRunner
       ? 'Use the model shelf below to install Ollama and download a local coding model. These downloads stay on this computer.'
-      : 'This hosted page can connect to Ollama already installed on your computer, but it cannot install software. Run the included Ollama helper once and allow browser access to your local network.';
+      : 'This hosted page can connect to Ollama already installed on your computer, but it cannot install software. Run the included Ollama helper once and allow browser access to your local network.');
   }
   async function refreshModelShelf() {
     const search = $('modelSearch');
@@ -217,22 +219,22 @@
     const query = search.value.trim().toLowerCase();
     const matches = LOCAL_MODEL_CATALOG.filter(model => `${model.name} ${model.label}`.toLowerCase().includes(query));
     select.replaceChildren(...matches.map(model => { const option = document.createElement('option'); option.value = model.name; option.textContent = model.label; return option; }));
-    if (!matches.length) { $('modelStatus').textContent = 'No matching suggestions. Clear the search to browse supported models.'; return; }
-    $('modelStatus').textContent = 'Checking your installed models…';
+    if (!matches.length) { $('modelStatus').textContent = t('No matching suggestions. Clear the search to browse supported models.'); return; }
+    $('modelStatus').textContent = t('Checking your installed models…');
     try {
       const response = await fetch('/local-models', { cache: 'no-store' });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || 'Could not connect to Ollama.');
+      if (!response.ok) throw new Error(data.error?.message || t('Could not connect to Ollama.'));
       $('installOllama').hidden = true;
       const installed = new Set((data.models || []).map(model => model.name));
       const selected = select.value;
-      select.querySelectorAll('option').forEach(option => { if (installed.has(option.value)) option.textContent += ' · installed'; });
+      select.querySelectorAll('option').forEach(option => { if (installed.has(option.value)) option.textContent += ` · ${t('installed')}`; });
       if (selected) select.value = selected;
-      $('modelStatus').textContent = `${installed.size} model${installed.size === 1 ? '' : 's'} installed. Choose one and download it; the first download may take a while.`;
-    } catch (error) { $('installOllama').hidden = false; $('modelStatus').textContent = `Ollama isn’t ready yet. ${error.message}`; }
+      $('modelStatus').textContent = t('{count} models installed. Choose one and download it; the first download may take a while.', { count: installed.size });
+    } catch (error) { $('installOllama').hidden = false; $('modelStatus').textContent = t('Ollama isn’t ready yet. {error}', { error: error.message }); }
   }
   function showToast(text) {
-    const toast = $('toast'); toast.textContent = text; toast.classList.add('show');
+    const toast = $('toast'); toast.textContent = t(text); toast.classList.add('show');
     clearTimeout(showToast.timer); showToast.timer = setTimeout(() => toast.classList.remove('show'), 2400);
   }
   function setChatMode(mode) {
@@ -254,18 +256,18 @@
         description: 'Choose a mode, then ask a question or paste code you want to understand.'
       }
     }[selectedMode];
-    promptBox.placeholder = modeDetails.placeholder;
-    promptBox.setAttribute('aria-label', modeDetails.label);
+    promptBox.placeholder = t(modeDetails.placeholder);
+    promptBox.setAttribute('aria-label', t(modeDetails.label));
     document.querySelectorAll('.mode-choice').forEach(button => {
       const selected = button.dataset.mode === selectedMode;
       button.classList.toggle('selected', selected);
       button.setAttribute('aria-pressed', String(selected));
     });
-    $('welcomeDescription').textContent = modeDetails.description;
+    $('welcomeDescription').textContent = t(modeDetails.description);
     document.querySelectorAll('.suggestion').forEach((button, index) => {
       const [label, prompt] = modePrompts[selectedMode][index];
-      button.querySelector('span').textContent = label;
-      button.dataset.prompt = prompt;
+      button.querySelector('span').textContent = t(label);
+      button.dataset.prompt = t(prompt);
     });
   }
   function applyTheme() {
@@ -317,17 +319,17 @@
     const percent = Math.max(0, Math.min(100, (left / budget) * 100));
     const percentLabel = Math.floor(percent);
     $('usageCurrentModel').textContent = config.model;
-    $('usagePercent').textContent = `${percentLabel}% budget left`;
+    $('usagePercent').textContent = t('{percent}% budget left', { percent: percentLabel });
     $('usageMeterFill').style.width = `${percent}%`;
     $('usageMeter').setAttribute('aria-valuenow', String(percentLabel));
-    $('usageSpent').textContent = `$${spent.toFixed(4)} spent · ${Number(stats.requests) || 0} tracked requests`;
-    $('usageRemaining').textContent = `$${left.toFixed(2)} left`;
-    $('usageMonth').textContent = `Monthly budget · ${new Date().toLocaleString(undefined, { month: 'long', year: 'numeric' })}`;
+    $('usageSpent').textContent = t('${amount} spent · {count} tracked requests', { amount: spent.toFixed(4), count: Number(stats.requests) || 0 });
+    $('usageRemaining').textContent = t('${amount} left', { amount: left.toFixed(2) });
+    $('usageMonth').textContent = t('Monthly budget · {month}', { month: new Date().toLocaleString(i18n.language, { month: 'long', year: 'numeric' }) });
     $('usageTokenNote').textContent = active.model !== config.model
-      ? `Currently selected API model is ${active.model}. The budget tracker follows the model selected in AI settings.`
+      ? t('Currently selected API model is {model}. The budget tracker follows the model selected in AI settings.', { model: active.model })
       : !(Number(stats.requests) > 0)
-      ? 'No tracked requests yet. After a successful API response includes token usage, this estimate will update. It is not your provider’s live account balance.'
-      : 'Estimated from token usage returned by the API and the rates you selected. This is not your provider’s live account balance.';
+      ? t('No tracked requests yet. After a successful API response includes token usage, this estimate will update. It is not your provider’s live account balance.')
+      : t('Estimated from token usage returned by the API and the rates you selected. This is not your provider’s live account balance.');
   }
   function prepareUsageSetup() {
     const config = readUsageConfig();
@@ -336,9 +338,9 @@
     $('usageSelectedModel').textContent = model;
     $('usageBudget').value = config?.budget ?? '';
     $('usageCustomRates').hidden = Boolean(preset);
-    $('usageSetupNote').textContent = preset
+    $('usageSetupNote').textContent = t(preset
       ? 'The current model and its standard token prices are selected automatically. Enter your monthly budget to start.'
-      : 'This model is not in the built-in price list. Add its input and output prices per million tokens to estimate spend.';
+      : 'This model is not in the built-in price list. Add its input and output prices per million tokens to estimate spend.');
     $('usageInputRate').value = config?.model === model ? config.inputRate : (preset?.[0] ?? '');
     $('usageOutputRate').value = config?.model === model ? config.outputRate : (preset?.[1] ?? '');
     $('usageSetup').hidden = false;
@@ -356,15 +358,15 @@
       const remaining = Number(usage?.allowanceInfo?.remaining);
       if (!(allowance > 0) || !Number.isFinite(remaining)) throw new Error('Puter did not return a monthly allowance for this account.');
       const percent = Math.max(0, Math.min(100, remaining / allowance * 100));
-      $('puterUsagePercent').textContent = `${Math.floor(percent)}% allowance left`;
+      $('puterUsagePercent').textContent = t('{percent}% allowance left', { percent: Math.floor(percent) });
       $('puterUsageMeterFill').style.width = `${percent}%`;
       $('puterUsageMeter').setAttribute('aria-valuenow', String(Math.floor(percent)));
       const dollars = amount => `$${(amount / 100000000).toFixed(2)}`;
-      $('puterUsageSpent').textContent = `${dollars(allowance - remaining)} used this month`;
-      $('puterUsageRemaining').textContent = `${dollars(remaining)} left`;
-      note.textContent = 'Live monthly allowance reported by Puter for your account. It may include Puter services beyond ScriptFix.';
+      $('puterUsageSpent').textContent = t('{amount} used this month', { amount: dollars(allowance - remaining) });
+      $('puterUsageRemaining').textContent = t('{amount} left', { amount: dollars(remaining) });
+      note.textContent = t('Live monthly allowance reported by Puter for your account. It may include Puter services beyond ScriptFix.');
     } catch (error) {
-      $('puterUsagePercent').textContent = 'Usage unavailable';
+      $('puterUsagePercent').textContent = t('Usage unavailable');
       $('puterUsageMeterFill').style.width = '0%';
       $('puterUsageSpent').textContent = '';
       $('puterUsageRemaining').textContent = '';
@@ -394,12 +396,21 @@
       const response = await fetch(new URL('versioninfo.txt', appAssetsUrl), { cache: 'no-store' });
       if (!response.ok) throw new Error(`Could not load the notes (${response.status}).`);
       const text = await response.text();
-      content.textContent = text.trim() || 'No version information has been added yet.';
+      versionInfoSource = text.trim() || 'No version information has been added yet.';
+      content.dataset.noTranslate = 'true';
+      content.textContent = translateVersionInfo(versionInfoSource);
     } catch (error) {
-      content.textContent = `Couldn’t load source/versioninfo.txt. ${error.message}`;
+      content.textContent = t('Couldn’t load source/versioninfo.txt. {error}', { error: error.message });
     }
   }
   let developerFileName = '';
+  let versionInfoSource = '';
+  function translateVersionInfo(text) {
+    return text.split('\n').map(line => {
+      const trimmed = line.trim();
+      return trimmed ? line.replace(trimmed, t(trimmed)) : line;
+    }).join('\n');
+  }
   function isJsonOrganizerEnabled() {
     return $('developerOptionsEnabled').checked && $('jsonOrganizerToggle').checked;
   }
@@ -413,6 +424,10 @@
     betaRow.classList.toggle('is-disabled', !enabled);
     jsonRow.setAttribute('aria-disabled', String(!enabled));
     betaRow.setAttribute('aria-disabled', String(!enabled));
+    const betaEnabled = enabled && $('betaFeaturesToggle').checked;
+    $('languagesTab').hidden = !betaEnabled;
+    i18n.setEnabled(betaEnabled);
+    $('languagePicker').value = i18n.selectedLanguage;
     const organizerOpen = isJsonOrganizerEnabled();
     $('chatInterface').hidden = organizerOpen;
     $('jsonOrganizerView').hidden = !organizerOpen;
@@ -455,13 +470,13 @@
         const field = $('jsonSortField').value.trim();
         const result = sortJsonValue(parsed, field, $('jsonSortOrder').value === 'desc');
         editor.value = JSON.stringify(result.value, null, 2);
-        $('jsonEditorStatus').textContent = `Formatted JSON; sorted ${result.sortedArrays} array${result.sortedArrays === 1 ? '' : 's'} by “${field || 'object keys only'}”.`;
+        $('jsonEditorStatus').textContent = t('Formatted JSON; sorted {count} array(s) by “{field}”.', { count: result.sortedArrays, field: field || t('object keys only') });
       } else {
         editor.value = JSON.stringify(parsed, null, 2);
-        $('jsonEditorStatus').textContent = 'JSON formatted. Array order is unchanged.';
+        $('jsonEditorStatus').textContent = t('JSON formatted. Array order is unchanged.');
       }
     } catch (error) {
-      $('jsonEditorStatus').textContent = `Could not parse JSON: ${error.message}`;
+      $('jsonEditorStatus').textContent = t('Could not parse JSON: {error}', { error: error.message });
     }
   }
   function downloadJsonEditor() {
@@ -473,16 +488,16 @@
       const baseName = developerFileName.replace(/\.json$/i, '') || 'bookbeat-export';
       link.href = blobUrl; link.download = `${baseName}-sorted.json`;
       document.body.append(link); link.click(); link.remove(); setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-      $('jsonEditorStatus').textContent = `Downloaded ${baseName}-sorted.json.`;
+      $('jsonEditorStatus').textContent = t('Downloaded {file}.', { file: `${baseName}-sorted.json` });
     } catch (error) {
-      $('jsonEditorStatus').textContent = `Could not save JSON: ${error.message}`;
+      $('jsonEditorStatus').textContent = t('Could not save JSON: {error}', { error: error.message });
     }
   }
   function renderPromptOptions() {
     document.querySelectorAll('#promptPreset option[data-custom-prompt]').forEach(option => option.remove());
     customPrompts.forEach(prompt => {
       const option = document.createElement('option');
-      option.value = `custom:${prompt.id}`; option.textContent = prompt.title; option.dataset.customPrompt = 'true';
+      option.value = `custom:${prompt.id}`; option.textContent = prompt.title; option.dataset.customPrompt = 'true'; option.dataset.noTranslate = 'true';
       $('promptPreset').append(option);
     });
   }
@@ -490,27 +505,27 @@
     editingPromptId = '';
     $('customPromptTitle').value = '';
     $('customPromptText').value = '';
-    $('saveCustomPrompt').textContent = 'Save prompt';
+    $('saveCustomPrompt').textContent = t('Save prompt');
     $('cancelCustomPrompt').hidden = true;
   }
   function renderPromptLibrary() {
     renderPromptOptions();
     const list = $('customPromptList'); list.replaceChildren();
     if (!customPrompts.length) {
-      const empty = document.createElement('p'); empty.className = 'usage-note'; empty.textContent = 'No saved prompts yet.'; list.append(empty); return;
+      const empty = document.createElement('p'); empty.className = 'usage-note'; empty.textContent = t('No saved prompts yet.'); list.append(empty); return;
     }
     customPrompts.forEach(prompt => {
       const row = document.createElement('div'); row.className = 'custom-prompt-row';
       const details = document.createElement('div');
-      const title = document.createElement('strong'); title.textContent = prompt.title;
-      const text = document.createElement('p'); text.textContent = prompt.text;
+      const title = document.createElement('strong'); title.dataset.noTranslate = 'true'; title.textContent = prompt.title;
+      const text = document.createElement('p'); text.dataset.noTranslate = 'true'; text.textContent = prompt.text;
       details.append(title, text);
-      const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = 'Edit';
+      const edit = document.createElement('button'); edit.type = 'button'; edit.textContent = t('Edit');
       edit.addEventListener('click', () => {
         editingPromptId = prompt.id; $('customPromptTitle').value = prompt.title; $('customPromptText').value = prompt.text;
-        $('saveCustomPrompt').textContent = 'Update prompt'; $('cancelCustomPrompt').hidden = false; $('customPromptTitle').focus();
+        $('saveCustomPrompt').textContent = t('Update prompt'); $('cancelCustomPrompt').hidden = false; $('customPromptTitle').focus();
       });
-      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = 'Delete';
+      const remove = document.createElement('button'); remove.type = 'button'; remove.textContent = t('Delete');
       remove.addEventListener('click', () => {
         customPrompts = customPrompts.filter(item => item.id !== prompt.id);
         try { localStorage.setItem('scriptfix.customPrompts', JSON.stringify(customPrompts)); renderPromptLibrary(); }
@@ -521,19 +536,19 @@
   }
   function saveCustomPrompt() {
     const title = $('customPromptTitle').value.trim(), text = $('customPromptText').value.trim();
-    if (!title || !text) { $('promptLibraryStatus').textContent = 'Add a name and instructions before saving.'; return; }
+    if (!title || !text) { $('promptLibraryStatus').textContent = t('Add a name and instructions before saving.'); return; }
     const previous = customPrompts;
     const next = editingPromptId
       ? customPrompts.map(prompt => prompt.id === editingPromptId ? { ...prompt, title, text } : prompt)
       : [...customPrompts, { id: globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, title, text }];
-    if (next.length > 40) { $('promptLibraryStatus').textContent = 'You can save up to 40 prompts.'; return; }
+    if (next.length > 40) { $('promptLibraryStatus').textContent = t('You can save up to 40 prompts.'); return; }
     try {
       localStorage.setItem('scriptfix.customPrompts', JSON.stringify(next));
       customPrompts = next; renderPromptLibrary(); resetPromptForm();
-      $('promptLibraryStatus').textContent = 'Prompt saved in this browser.';
+      $('promptLibraryStatus').textContent = t('Prompt saved in this browser.');
     } catch {
       customPrompts = previous;
-      $('promptLibraryStatus').textContent = 'Browser storage is full. Delete a prompt or free space, then try again.';
+      $('promptLibraryStatus').textContent = t('Browser storage is full. Delete a prompt or free space, then try again.');
     }
   }
   function normalizeImportedChat(chat, index) {
@@ -567,12 +582,15 @@
     if (file.size > 20 * 1024 * 1024) { showToast('That chat backup is over 20 MB.'); return; }
     let data;
     try { data = JSON.parse(await file.text()); }
-    catch (error) { showToast(`This backup is not valid JSON: ${error.message}`); return; }
+    catch (error) { showToast(t('This backup is not valid JSON: {error}', { error: error.message })); return; }
     const rawChats = Array.isArray(data) ? data : data?.format === 'scriptfix-ai-chat-archive' && Array.isArray(data.chats) ? data.chats : null;
     if (!rawChats) { showToast('This file is not a ScriptFix chat backup.'); return; }
     const imported = [...new Map(rawChats.map(normalizeImportedChat).filter(Boolean).map(chat => [chat.id, chat])).values()];
     if (!imported.length) { showToast('No valid conversations were found in this backup.'); return; }
-    if (!confirm(`Merge ${imported.length} chat${imported.length === 1 ? '' : 's'} into this browser? Imported chats replace any with matching IDs.`)) return;
+    const mergeConfirmation = imported.length === 1
+      ? t('Merge {count} chat into this browser? Imported chats replace any with matching IDs.', { count: imported.length })
+      : t('Merge {count} chats into this browser? Imported chats replace any with matching IDs.', { count: imported.length });
+    if (!confirm(mergeConfirmation)) return;
     const importIds = new Set(imported.map(chat => chat.id));
     const next = [...imported, ...savedChats.filter(chat => !importIds.has(chat.id))].sort((a, b) => b.updatedAt - a.updatedAt).slice(0, MAX_SAVED_CHATS);
     try { localStorage.setItem('scriptfix.chats', JSON.stringify(next)); }
@@ -581,9 +599,12 @@
     if (activeChat && importIds.has(activeChat.id)) openChat(activeChat.id);
     else renderChatHistory();
     const keptImported = next.filter(chat => importIds.has(chat.id)).length;
-    showToast(`Imported ${keptImported} chat${keptImported === 1 ? '' : 's'}.`);
+    showToast(keptImported === 1
+      ? t('Imported {count} chat.', { count: keptImported })
+      : t('Imported {count} chats.', { count: keptImported }));
   }
   function setSettingsCategory(category) {
+    if (category === 'languages' && !($('developerOptionsEnabled').checked && $('betaFeaturesToggle').checked)) category = 'developer';
     document.querySelectorAll('[data-settings-tab]').forEach(button => {
       const active = button.dataset.settingsTab === category;
       button.classList.toggle('active', active);
@@ -591,7 +612,7 @@
       else button.removeAttribute('aria-current');
     });
     document.querySelectorAll('[data-settings-page]').forEach(page => {
-      const active = page.dataset.settingsPage === category;
+      const active = page.dataset.settingsPage === category && (category !== 'languages' || $('languagesTab').hidden === false);
       page.hidden = !active;
       page.classList.toggle('active', active);
     });
@@ -623,9 +644,9 @@
     const ordered = [...savedChats].sort((a, b) => b.updatedAt - a.updatedAt);
     ordered.filter(chat => !query || `${chat.title} ${(chat.messages || []).map(message => message.display || message.content).join(' ')}`.toLowerCase().includes(query)).forEach(chat => {
       const row = document.createElement('div'); row.className = `history-row${activeChat && activeChat.id === chat.id ? ' active' : ''}`;
-      const open = document.createElement('button'); open.className = 'history-open'; open.title = chat.title; open.textContent = chat.title || 'New conversation';
+      const open = document.createElement('button'); open.className = 'history-open'; open.dataset.noTranslate = 'true'; open.title = chat.title; open.textContent = chat.title || t('New conversation');
       open.addEventListener('click', () => openChat(chat.id));
-      const remove = document.createElement('button'); remove.className = 'history-remove'; remove.title = 'Delete saved chat'; remove.setAttribute('aria-label', `Delete ${chat.title || 'saved chat'}`); remove.textContent = '×';
+      const remove = document.createElement('button'); remove.className = 'history-remove'; remove.title = t('Delete saved chat'); remove.setAttribute('aria-label', t('Delete {title}', { title: chat.title || t('saved chat') })); remove.textContent = '×';
       remove.addEventListener('click', event => { event.stopPropagation(); deleteChat(chat.id); });
       row.append(open, remove); list.append(row);
     });
@@ -665,6 +686,7 @@
     } else if (role === 'assistant') {
       renderAssistant(bubble, content, sourceMessageId);
     } else {
+      bubble.dataset.noTranslate = 'true';
       bubble.textContent = content;
     }
     row.append(bubble); messages.append(row); scrollToBottom();
@@ -685,6 +707,7 @@
       const text = parts[i];
       if (text && text.trim()) {
         const p = document.createElement('p');
+        p.dataset.noTranslate = 'true';
         const billingUrl = 'https://platform.openai.com/settings/organization/billing/';
         const parts = text.trim().split(billingUrl);
         parts.forEach((part, index) => {
@@ -701,16 +724,16 @@
         const wrap = document.createElement('div'); wrap.className = 'code-wrap';
         const header = document.createElement('div'); header.className = 'code-header';
         const title = document.createElement('span'); title.textContent = lang;
-        const copy = document.createElement('button'); copy.className = 'copy-code'; copy.textContent = 'Copy code';
-        copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); copy.textContent = 'Copied!'; setTimeout(() => copy.textContent = 'Copy code', 1300); } catch { showToast('Could not access clipboard.'); } });
+        const copy = document.createElement('button'); copy.className = 'copy-code'; copy.textContent = t('Copy code');
+        copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(code); copy.textContent = t('Copied!'); setTimeout(() => copy.textContent = t('Copy code'), 1300); } catch { showToast('Could not access clipboard.'); } });
         header.append(title, copy);
         if (/^(js|javascript|jsx)$/i.test(lang)) {
-          const run = document.createElement('button'); run.className = 'copy-code'; run.textContent = 'Run safely';
+          const run = document.createElement('button'); run.className = 'copy-code'; run.textContent = t('Run safely');
           run.addEventListener('click', () => runJavaScriptSafely(code, run)); header.append(run);
         }
         const sourceId = sourceMessageId || latestSourceMessage()?.id || '';
         if (sourceId && filesForUserMessage(findMessageById(sourceId)).length) {
-          const review = document.createElement('button'); review.className = 'copy-code'; review.textContent = 'Review changes';
+          const review = document.createElement('button'); review.className = 'copy-code'; review.textContent = t('Review changes');
           review.addEventListener('click', () => showDiff(wrap, sourceId, code)); header.append(review);
         }
         const pre = document.createElement('pre'); pre.className = 'code-body'; pre.textContent = code;
@@ -799,14 +822,14 @@
     if (!sourceFiles.length) return;
     const panel = document.createElement('section'); panel.className = 'diff-review';
     const toolbar = document.createElement('div'); toolbar.className = 'diff-toolbar';
-    const select = document.createElement('select'); select.setAttribute('aria-label', 'Choose source file to compare');
+    const select = document.createElement('select'); select.setAttribute('aria-label', t('Choose source file to compare'));
     sourceFiles.forEach((file, index) => { const option = document.createElement('option'); option.value = String(index); option.textContent = file.name; select.append(option); });
     const status = document.createElement('p'); status.className = 'diff-status'; status.setAttribute('aria-live', 'polite');
     const columns = document.createElement('div'); columns.className = 'diff-columns';
     const actions = document.createElement('div'); actions.className = 'diff-actions';
-    const apply = document.createElement('button'); apply.type = 'button'; apply.textContent = 'Apply to chat file';
-    const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = 'Undo';
-    const download = document.createElement('button'); download.type = 'button'; download.textContent = 'Download copy';
+    const apply = document.createElement('button'); apply.type = 'button'; apply.textContent = t('Apply to chat file');
+    const undo = document.createElement('button'); undo.type = 'button'; undo.textContent = t('Undo');
+    const download = document.createElement('button'); download.type = 'button'; download.textContent = t('Download copy');
     toolbar.append(select); actions.append(apply, undo, download); panel.append(toolbar, status, columns, actions); wrap.append(panel);
     let selectedFile = sourceFiles[0];
     const render = () => {
@@ -814,7 +837,9 @@
       const rows = alignedDiffRows(selectedFile.text, after);
       columns.replaceChildren(makeDiffPane('Attached version', 'old', rows), makeDiffPane('Suggested version', 'new', rows));
       const changed = selectedFile.text !== after;
-      status.textContent = changed ? `${rows.filter(row => row.kind !== 'context').length} changed line${rows.filter(row => row.kind !== 'context').length === 1 ? '' : 's'} in ${selectedFile.name}.` : `${selectedFile.name} already matches this suggestion.`;
+      status.textContent = changed
+        ? t('{count} changed lines in {file}.', { count: rows.filter(row => row.kind !== 'context').length, file: selectedFile.name })
+        : t('{file} already matches this suggestion.', { file: selectedFile.name });
       apply.hidden = !changed; undo.hidden = typeof selectedFile.undoText !== 'string';
     };
     select.addEventListener('change', render);
@@ -822,13 +847,13 @@
       const index = Number(select.value), file = sourceMessage.files?.[index] || sourceFiles[index];
       file.undoText = file.text; file.text = after;
       persistUpdatedSource(sourceMessage, sourceFiles);
-      render(); status.textContent = `Applied to ${file.name}. Undo is available in this chat.`; showToast('Suggestion applied to the chat file.');
+      render(); status.textContent = t('Applied to {file}. Undo is available in this chat.', { file: file.name }); showToast('Suggestion applied to the chat file.');
     });
     undo.addEventListener('click', () => {
       const index = Number(select.value), file = sourceMessage.files?.[index] || sourceFiles[index];
       file.text = file.undoText; delete file.undoText;
       persistUpdatedSource(sourceMessage, sourceFiles);
-      render(); status.textContent = `Restored the previous version of ${file.name}.`; showToast('Change undone.');
+      render(); status.textContent = t('Restored the previous version of {file}.', { file: file.name }); showToast('Change undone.');
     });
     download.addEventListener('click', () => {
       const url = URL.createObjectURL(new Blob([after], { type: 'text/plain;charset=utf-8' }));
@@ -841,7 +866,7 @@
     const frame = document.createElement('iframe'); frame.sandbox = 'allow-scripts'; frame.className = 'safe-runner';
     const escaped = code.replace(/<\/script/gi, '<\\/script');
     frame.srcdoc = `<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'"><script>const send=(type,value)=>parent.postMessage({scriptfixRunner:true,type,value:String(value)},'*');console.log=(...items)=>send('log',items.join(' '));window.onerror=(message)=>send('error',message);try{${escaped}}catch(error){send('error',error.stack||error.message)}<\/script>`;
-    const output = document.createElement('pre'); output.className = 'run-output'; output.textContent = 'Running in an isolated browser sandbox…';
+    const output = document.createElement('pre'); output.className = 'run-output'; output.textContent = t('Running in an isolated browser sandbox…');
     const listener = event => { if (!event.data?.scriptfixRunner) return; output.textContent += `\n${event.data.type === 'error' ? 'Error: ' : ''}${event.data.value}`; };
     window.addEventListener('message', listener); setTimeout(() => window.removeEventListener('message', listener), 10000);
     button.closest('.code-wrap').append(frame, output);
@@ -909,6 +934,17 @@
     localStorage.setItem('scriptfix.betaFeaturesEnabled', String(event.target.checked));
     renderDeveloperOptions();
   });
+  $('languagePicker').addEventListener('change', event => i18n.setLanguage(event.target.value));
+  document.addEventListener('scriptfix:languagechange', () => {
+    $('languagePicker').value = i18n.selectedLanguage;
+    setChatMode(selectedMode);
+    renderModelDetails();
+    renderPromptLibrary();
+    if (versionInfoSource && document.querySelector('[data-settings-page="version"].active')) {
+      $('versionInfoContent').textContent = translateVersionInfo(versionInfoSource);
+    }
+    if (document.querySelector('[data-settings-page="usage"].active')) renderUsage();
+  });
   $('returnToChat').addEventListener('click', () => {
     $('jsonOrganizerToggle').checked = false;
     $('jsonOrganizerToggle').dispatchEvent(new Event('change'));
@@ -923,11 +959,12 @@
     try {
       $('jsonEditor').value = await file.text();
       developerFileName = file.name;
+      $('jsonFileName').dataset.noTranslate = 'true';
       $('jsonFileName').textContent = file.name;
-      $('jsonEditorStatus').textContent = `Opened ${file.name}. Sort or format it, then download a separate copy.`;
+      $('jsonEditorStatus').textContent = t('Opened {file}. Sort or format it, then download a separate copy.', { file: file.name });
       $('jsonEditor').focus();
     } catch (error) {
-      $('jsonEditorStatus').textContent = `Could not read ${file.name}: ${error.message}`;
+      $('jsonEditorStatus').textContent = t('Could not read {file}: {error}', { file: file.name, error: error.message });
     }
     event.target.value = '';
   });
@@ -984,12 +1021,12 @@
   $('modelSearch').addEventListener('input', refreshModelShelf);
   $('modelCatalog').addEventListener('change', () => { $('model').value = $('modelCatalog').value; });
   $('installOllama').addEventListener('click', async () => {
-    const button = $('installOllama'); button.disabled = true; button.textContent = 'Opening setup…';
+    const button = $('installOllama'); button.disabled = true; button.textContent = t('Opening setup…');
     try {
       const response = await fetch('/install-ollama', { method: 'POST' });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message || `Could not start setup (${response.status}).`);
-      $('modelStatus').textContent = 'Ollama is installing in the background. ScriptFix will connect automatically when it is ready.';
+      $('modelStatus').textContent = t('Ollama is installing in the background. ScriptFix will connect automatically when it is ready.');
       if (desktopApp) beginDesktopSetup();
       const deadline = Date.now() + 10 * 60 * 1000;
       while (Date.now() < deadline) {
@@ -997,25 +1034,25 @@
         const check = await fetch('/local-models', { cache: 'no-store' });
         if (check.ok) { await refreshModelShelf(); showToast('Ollama is ready. Choose a model to download.'); return; }
       }
-      $('modelStatus').textContent = 'Setup is taking longer than expected. When its window says Ollama is installed, select this shelf again to reconnect.';
-    } catch (error) { $('modelStatus').textContent = `Couldn’t start the Ollama setup helper. ${error.message}`; }
-    finally { button.disabled = false; button.textContent = 'Install Ollama automatically'; }
+      $('modelStatus').textContent = t('Setup is taking longer than expected. When its window says Ollama is installed, select this shelf again to reconnect.');
+    } catch (error) { $('modelStatus').textContent = t('Couldn’t start the Ollama setup helper. {error}', { error: error.message }); }
+    finally { button.disabled = false; button.textContent = t('Install Ollama automatically'); }
   });
   $('installModel').addEventListener('click', async () => {
     const model = $('modelCatalog').value;
     if (!model) return;
-    const button = $('installModel'); button.disabled = true; button.textContent = 'Downloading…';
-    $('modelStatus').textContent = `Downloading ${model}. Keep ScriptFix open; the first download may take several minutes.`;
+    const button = $('installModel'); button.disabled = true; button.textContent = t('Downloading…');
+    $('modelStatus').textContent = t('Downloading {model}. Keep ScriptFix open; the first download may take several minutes.', { model });
     try {
       const response = await fetch('/install-model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: model }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error?.message || `Download failed (${response.status}).`);
       $('model').value = model; localStorage.setItem('scriptfix.localModel', model);
-      $('modelStatus').textContent = `${model} is ready. It’s now selected for local chats.`;
+      $('modelStatus').textContent = t('{model} is ready. It’s now selected for local chats.', { model });
       showToast('Model downloaded and selected.');
       await refreshModelShelf();
-    } catch (error) { $('modelStatus').textContent = `Couldn’t download ${model}. ${error.message}`; }
-    finally { button.disabled = false; button.textContent = 'Download'; }
+    } catch (error) { $('modelStatus').textContent = t('Couldn’t download {model}. {error}', { model, error: error.message }); }
+    finally { button.disabled = false; button.textContent = t('Download'); }
   });
   $('saveSettings').addEventListener('click', () => {
     const provider = $('provider').value;
@@ -1065,10 +1102,11 @@
   $('fileInput').addEventListener('change', async (event) => {
     const files = [...event.target.files]; if (!files.length) return;
     const maxBytes = 500 * 1024, maxFiles = 8;
-    if (files.length > maxFiles || files.some(file => file.size > maxBytes)) { showToast(`Attach up to ${maxFiles} files, each under 500 KB.`); event.target.value = ''; return; }
+    if (files.length > maxFiles || files.some(file => file.size > maxBytes)) { showToast(t('Attach up to {count} files, each under 500 KB.', { count: maxFiles })); event.target.value = ''; return; }
     attachedFiles = await Promise.all(files.map(async file => ({ name: file.name, text: await file.text() })));
+    $('fileLabel').dataset.noTranslate = 'true';
     $('fileLabel').textContent = `↳ ${attachedFiles.length === 1 ? attachedFiles[0].name : `${attachedFiles.length} project files`}`;
-    showToast(`${attachedFiles.length} file${attachedFiles.length === 1 ? '' : 's'} attached.`);
+    showToast(attachedFiles.length === 1 ? t('1 file attached.') : t('{count} files attached.', { count: attachedFiles.length }));
   });
   $('promptPreset').addEventListener('change', event => {
     if (!event.target.value) return;
@@ -1142,22 +1180,22 @@
 
   function puterFailureMessage(error) {
     const detail = String(error?.message || 'No additional error details were returned.');
-    if (/sign.?in|log.?in|auth|unauthori[sz]ed|\b401\b/i.test(detail)) return `Puter needs you to sign in. Check whether a Puter sign-in window was blocked or dismissed, sign in, then retry.\n\nDetails: ${detail}`;
-    if (/limit|quota|credit|allowance|insufficient|\b402\b|\b429\b/i.test(detail)) return `Puter may have reached an account usage limit. Check Settings → Usage for your allowance; if it is exhausted, wait for the reset or review your Puter account before retrying.\n\nDetails: ${detail}`;
-    return `ScriptFix couldn’t reach Puter. Check your connection and whether your browser blocks Puter sign-in windows or scripts, then retry.\n\nDetails: ${detail}`;
+    if (/sign.?in|log.?in|auth|unauthori[sz]ed|\b401\b/i.test(detail)) return t('Puter needs you to sign in. Check whether a Puter sign-in window was blocked or dismissed, sign in, then retry.\n\nDetails: {detail}', { detail });
+    if (/limit|quota|credit|allowance|insufficient|\b402\b|\b429\b/i.test(detail)) return t('Puter may have reached an account usage limit. Check Settings → Usage for your allowance; if it is exhausted, wait for the reset or review your Puter account before retrying.\n\nDetails: {detail}', { detail });
+    return t('ScriptFix couldn’t reach Puter. Check your connection and whether your browser blocks Puter sign-in windows or scripts, then retry.\n\nDetails: {detail}', { detail });
   }
   function addPuterRetryActions(errorRow) {
     const savedError = activeChat?.messages?.at(-1);
     if (savedError?.role === 'assistant') { savedError.isError = true; persistChats(); }
     const actions = document.createElement('div'); actions.className = 'puter-error-actions';
-    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'puter-retry'; retry.textContent = 'Try again';
+    const retry = document.createElement('button'); retry.type = 'button'; retry.className = 'puter-retry'; retry.textContent = t('Try again');
     retry.addEventListener('click', () => {
       errorRow.remove();
       const last = activeChat?.messages?.at(-1);
       if (last?.isError) { activeChat.messages.pop(); persistChats(); }
       send(true);
     });
-    const account = document.createElement('a'); account.href = 'https://puter.com/'; account.target = '_blank'; account.rel = 'noopener noreferrer'; account.textContent = 'Open Puter';
+    const account = document.createElement('a'); account.href = 'https://puter.com/'; account.target = '_blank'; account.rel = 'noopener noreferrer'; account.textContent = t('Open Puter');
     actions.append(retry, account); errorRow.querySelector('.bubble')?.append(actions);
   }
   async function send(retryExisting = false) {
@@ -1175,6 +1213,9 @@
       : chatMode === 'talk'
       ? 'You are ScriptFix AI in Talk About Code mode, a clear, curious, and friendly programming conversation partner. Help users understand code, explore concepts, compare technical approaches, and think through tradeoffs. Match the user’s experience level, explain terms plainly, and use short examples when they help. Do not provide a full replacement script unless the user asks for one. If code has a likely bug or risk, mention it clearly. Never claim to have executed code unless you actually did.'
       : 'You are ScriptFix AI in Fix Code mode, a careful and friendly programming assistant. Help users debug, explain, and improve code. When suggesting a corrected script, include a complete runnable version in a fenced code block with the language label. Explain the important changes briefly. Preserve the user’s intent. Call out assumptions and potentially destructive behavior. Never claim to have executed code unless you actually did.';
+    const localizedSystem = i18n.enabled
+      ? `${system}\nRespond entirely in ${i18n.locales[i18n.language].responseName}, unless the user requests another language.`
+      : system;
     if (retryExisting) {
       if (!activeChat?.messages?.some(message => message.role === 'user')) { showToast('There is no earlier message to retry.'); return; }
     } else {
@@ -1194,7 +1235,7 @@
         await puterSdkReady;
         if (!window.puter?.ai?.chat) throw new Error('Puter Cloud could not load. Check your internet connection and reopen the app.');
         const result = await window.puter.ai.chat([
-          { role: 'system', content: system },
+          { role: 'system', content: localizedSystem },
           ...conversationMessages()
         ], { model: cfg.puterModel || DEFAULT_PUTER_MODEL, normalize: true, stream: true });
         const bubble = typingRow.querySelector('.bubble'); bubble.textContent = '';
@@ -1213,7 +1254,7 @@
       const response = await fetch(endpoint, {
         method: 'POST', headers,
         ...(local && desktopApp && !localRunner ? { targetAddressSpace: 'loopback' } : {}),
-        body: JSON.stringify({ model: local ? cfg.localModel : cfg.model, messages: [{ role: 'system', content: system }, ...conversationMessages()], temperature: 0.2, stream: true })
+        body: JSON.stringify({ model: local ? cfg.localModel : cfg.model, messages: [{ role: 'system', content: localizedSystem }, ...conversationMessages()], temperature: 0.2, stream: true })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -1237,15 +1278,15 @@
       typingRow.remove();
       let errorMessage;
       if (error.isCreditBalanceError) {
-        errorMessage = `The API responded with a billing error: it reports that the selected organization has no available API credits. Your API key can still be valid; API billing is separate from a ChatGPT subscription.\n\nCheck the billing balance for the organization and project that own this key. If the balance is positive, review the organization or project spend limit and confirm that the key belongs to the selected project.\n\nBilling settings: https://platform.openai.com/settings/organization/billing/\n${error.message.split('\n').slice(1).join('\n')}`;
+        errorMessage = t('The API responded with a billing error: it reports that the selected organization has no available API credits. Your API key can still be valid; API billing is separate from a ChatGPT subscription.\n\nCheck the billing balance for the organization and project that own this key. If the balance is positive, review the organization or project spend limit and confirm that the key belongs to the selected project.\n\nBilling settings: https://platform.openai.com/settings/organization/billing/\n{detail}', { detail: error.message.split('\n').slice(1).join('\n') });
       } else if (error.isApiResponse) {
-        errorMessage = `The API received the request but rejected it. Check the API error details below, then verify the key, model, and the selected organization or project in AI settings.\n\n${error.message}`;
+        errorMessage = t('The API received the request but rejected it. Check the API error details below, then verify the key, model, and the selected organization or project in AI settings.\n\n{detail}', { detail: error.message });
       } else {
         errorMessage = cfg.provider === 'local'
-          ? `Ollama is a deprecated AI option, if this breaks, please resort to OpenAI or Puter, as this won't be fixed.\n\n${error.message}`
+          ? t('Ollama is a deprecated AI option, if this breaks, please resort to OpenAI or Puter, as this won’t be fixed.\n\n{detail}', { detail: error.message })
           : cfg.provider === 'puter'
           ? puterFailureMessage(error)
-          : `I couldn’t connect to the AI service. Check your network connection, API endpoint, and whether the provider allows requests from a browser (CORS).\n\n${error.message}`;
+          : t('I couldn’t connect to the AI service. Check your network connection, API endpoint, and whether the provider allows requests from a browser (CORS).\n\n{detail}', { detail: error.message });
       }
       const errorRow = addMessage('assistant', errorMessage);
       const savedError = activeChat?.messages?.at(-1);
