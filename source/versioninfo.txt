@@ -1,5 +1,5 @@
-ScriptFix AI 2.7.0
+ScriptFix AI 2.8.0
 
-What's new in 2.7.0
-- Made English, French, Italian, Swedish, Spanish (Spain), and Greek available to everyone in Settings → Languages.
-- Redesigned the language selector and simplified AI provider settings.
+What's new in 2.8.0
+- Added Finnish as an interface language.
+- Finnish interface and AI response language are available in Settings → Languages.

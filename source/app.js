@@ -1059,7 +1059,8 @@
       persistChats();
     }
     const sourceMessageId = latestSourceMessage()?.id || '';
-    promptBox.value = ''; promptBox.style.height = 'auto'; attachedFiles = []; $('fileLabel').textContent = ''; $('fileInput').value = '';
+    promptBox.value = ''; promptBox.style.height = 'auto'; attachedFiles = []; $('fileLabel'
+    ).textContent = ''; $('fileInput').value = '';
     busy = true; $('sendButton').disabled = true;
     const typingRow = addMessage('assistant', '', true);
     try {
