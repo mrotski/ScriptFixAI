@@ -51,20 +51,10 @@
     'gpt-4.1-mini': 'Fast and affordable · Great default for many tasks',
     'gpt-4.1-nano': 'Very fast · Best for smaller, simple tasks'
   };
-  const DEFAULT_LOCAL_MODEL = 'llama3.2';
   const COMMON_API_RATES = {
     'gpt-4.1-mini': [0.4, 1.6],
     'gpt-5-nano': [0.05, 0.4]
   };
-  const LOCAL_MODEL_CATALOG = [
-    { name: 'qwen2.5-coder:1.5b', label: 'Qwen 2.5 Coder · small, good for modest computers' },
-    { name: 'qwen2.5-coder:3b', label: 'Qwen 2.5 Coder · balanced starter' },
-    { name: 'qwen2.5-coder:7b', label: 'Qwen 2.5 Coder · stronger, needs more memory' },
-    { name: 'llama3.2:3b', label: 'Llama 3.2 · general purpose, balanced starter' },
-    { name: 'deepseek-coder-v2:lite', label: 'DeepSeek Coder V2 Lite · coding focused' }
-  ];
-  const DEFAULT_LOCAL_ENDPOINT = 'http://127.0.0.1:11434/v1/chat/completions';
-  const desktopApp = new URLSearchParams(location.search).get('desktop') === '1' && Boolean(window.chrome?.webview);
   window.addEventListener('error', event => {
     const bootScreen = $('appBootScreen');
     const bootMessage = $('appBootMessage');
@@ -104,15 +94,11 @@
   let editingPromptId = '';
 
   const localFileApp = location.protocol === 'file:';
+  if (localStorage.getItem('scriptfix.provider') === 'local') localStorage.setItem('scriptfix.provider', 'puter');
+  localStorage.removeItem('scriptfix.localModel');
+  localStorage.removeItem('scriptfix.betaFeaturesEnabled');
   let puterSdkReady = Promise.resolve();
-  if (desktopApp) {
-    $('provider').querySelector('option[value="puter"]')?.remove();
-    if (localStorage.getItem('scriptfix.provider') === 'puter') localStorage.setItem('scriptfix.provider', 'local');
-  } else {
-    $('provider').querySelector('option[value="local"]')?.remove();
-    if (localStorage.getItem('scriptfix.provider') === 'local') localStorage.setItem('scriptfix.provider', 'puter');
-  }
-  if (!localFileApp && !desktopApp) {
+  if (!localFileApp) {
     puterSdkReady = new Promise(resolve => {
       const script = document.createElement('script');
       script.src = 'https://js.puter.com/v2/';
@@ -129,13 +115,13 @@
     }).then(version => { versionLabel.textContent = `v${version.trim()}`; }).catch(() => {});
   }
   function loadSettings() {
+    const storedProvider = localStorage.getItem('scriptfix.provider');
     return {
-      provider: localStorage.getItem('scriptfix.provider') || (desktopApp ? 'local' : 'puter'),
+      provider: storedProvider === 'cloud' ? 'cloud' : 'puter',
       key: localStorage.getItem('scriptfix.key') || '',
       endpoint: localStorage.getItem('scriptfix.endpoint') || DEFAULT_ENDPOINT,
       model: localStorage.getItem('scriptfix.model') || DEFAULT_MODEL,
-      puterModel: localStorage.getItem('scriptfix.puterModel') || DEFAULT_PUTER_MODEL,
-      localModel: localStorage.getItem('scriptfix.localModel') || DEFAULT_LOCAL_MODEL
+      puterModel: localStorage.getItem('scriptfix.puterModel') || DEFAULT_PUTER_MODEL
     };
   }
   function setModelPickerOptions(choices, selected) {
@@ -150,7 +136,6 @@
   }
   function renderModelDetails() {
     const details = $('modelDetails'); const provider = $('provider')?.value; const model = $('modelPicker').value;
-    if (provider === 'local') { details.hidden = true; return; }
     details.hidden = false;
     details.textContent = t(MODEL_DETAILS[model] || (provider === 'puter'
       ? 'Live Puter model · Availability and pricing are shown in your Puter account.'
@@ -180,58 +165,22 @@
   }
   function syncProviderSettings() {
     const provider = $('provider').value;
-    const local = provider === 'local';
     const puter = provider === 'puter';
-    const localRunner = local && location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port !== '11434';
-    document.querySelectorAll('.cloud-setting').forEach(element => { element.hidden = local || puter; });
-    $('apiKeyLabel').hidden = local || puter;
-    $('model').hidden = !local;
-    $('modelPicker').hidden = local;
-    $('modelPickerNote').hidden = local;
-    $('modelDetails').hidden = local;
-    $('localNote').hidden = !local;
+    document.querySelectorAll('.cloud-setting').forEach(element => { element.hidden = puter; });
+    $('apiKeyLabel').hidden = puter;
+    $('modelPicker').hidden = false;
+    $('modelPickerNote').hidden = puter;
+    $('modelDetails').hidden = false;
     $('puterNote').hidden = !puter;
-    document.querySelector('[data-settings-page="provider"] .dialog-intro').textContent = desktopApp
-      ? t('Choose where your code is processed. Local Ollama runs on this computer; cloud providers send messages to their service.')
-      : t('Choose a cloud provider for this browser. Local Ollama is available in the Windows app.');
-    if (local) {
-      $('model').value = localStorage.getItem('scriptfix.localModel') || DEFAULT_LOCAL_MODEL;
-      $('endpoint').value = DEFAULT_LOCAL_ENDPOINT;
-    } else if (puter) {
+    document.querySelector('[data-settings-page="provider"] .dialog-intro').textContent = t('Choose an AI provider. Puter Cloud works without an API key; an OpenAI-compatible provider uses your configured API key.');
+    if (puter) {
       loadPuterModelPicker(localStorage.getItem('scriptfix.puterModel') || DEFAULT_PUTER_MODEL);
-      $('endpoint').value = DEFAULT_ENDPOINT;
     } else {
       setModelPickerOptions(OPENAI_MODEL_CHOICES, localStorage.getItem('scriptfix.model') || DEFAULT_MODEL);
       $('modelPickerNote').textContent = t('Choose a model by name. ScriptFix saves the technical model ID for you.');
       renderModelDetails();
       $('endpoint').value = localStorage.getItem('scriptfix.endpoint') || DEFAULT_ENDPOINT;
     }
-    $('modelShelf').hidden = !localRunner;
-    $('localNote').textContent = t(desktopApp
-      ? 'Ollama runs on this computer. Use the shelf to install Ollama and download a model before chatting.'
-      : localRunner
-      ? 'Use the model shelf below to install Ollama and download a local coding model. These downloads stay on this computer.'
-      : 'This hosted page can connect to Ollama already installed on your computer, but it cannot install software. Run the included Ollama helper once and allow browser access to your local network.');
-  }
-  async function refreshModelShelf() {
-    const search = $('modelSearch');
-    const select = $('modelCatalog');
-    const query = search.value.trim().toLowerCase();
-    const matches = LOCAL_MODEL_CATALOG.filter(model => `${model.name} ${model.label}`.toLowerCase().includes(query));
-    select.replaceChildren(...matches.map(model => { const option = document.createElement('option'); option.value = model.name; option.textContent = model.label; return option; }));
-    if (!matches.length) { $('modelStatus').textContent = t('No matching suggestions. Clear the search to browse supported models.'); return; }
-    $('modelStatus').textContent = t('Checking your installed models…');
-    try {
-      const response = await fetch('/local-models', { cache: 'no-store' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || t('Could not connect to Ollama.'));
-      $('installOllama').hidden = true;
-      const installed = new Set((data.models || []).map(model => model.name));
-      const selected = select.value;
-      select.querySelectorAll('option').forEach(option => { if (installed.has(option.value)) option.textContent += ` · ${t('installed')}`; });
-      if (selected) select.value = selected;
-      $('modelStatus').textContent = t('{count} models installed. Choose one and download it; the first download may take a while.', { count: installed.size });
-    } catch (error) { $('installOllama').hidden = false; $('modelStatus').textContent = t('Ollama isn’t ready yet. {error}', { error: error.message }); }
   }
   function showToast(text) {
     const toast = $('toast'); toast.textContent = t(text); toast.classList.add('show');
@@ -417,16 +366,9 @@
   function renderDeveloperOptions() {
     const enabled = $('developerOptionsEnabled').checked;
     const jsonRow = $('jsonOrganizerToggle').closest('.setting-toggle-row');
-    const betaRow = $('betaFeaturesToggle').closest('.setting-toggle-row');
     $('jsonOrganizerToggle').disabled = !enabled;
-    $('betaFeaturesToggle').disabled = !enabled;
     jsonRow.classList.toggle('is-disabled', !enabled);
-    betaRow.classList.toggle('is-disabled', !enabled);
     jsonRow.setAttribute('aria-disabled', String(!enabled));
-    betaRow.setAttribute('aria-disabled', String(!enabled));
-    const betaEnabled = enabled && $('betaFeaturesToggle').checked;
-    $('languagesTab').hidden = !betaEnabled;
-    i18n.setEnabled(betaEnabled);
     $('languagePicker').value = i18n.selectedLanguage;
     const organizerOpen = isJsonOrganizerEnabled();
     $('chatInterface').hidden = organizerOpen;
@@ -604,7 +546,6 @@
       : t('Imported {count} chats.', { count: keptImported }));
   }
   function setSettingsCategory(category) {
-    if (category === 'languages' && !($('developerOptionsEnabled').checked && $('betaFeaturesToggle').checked)) category = 'developer';
     document.querySelectorAll('[data-settings-tab]').forEach(button => {
       const active = button.dataset.settingsTab === category;
       button.classList.toggle('active', active);
@@ -612,7 +553,7 @@
       else button.removeAttribute('aria-current');
     });
     document.querySelectorAll('[data-settings-page]').forEach(page => {
-      const active = page.dataset.settingsPage === category && (category !== 'languages' || $('languagesTab').hidden === false);
+      const active = page.dataset.settingsPage === category;
       page.hidden = !active;
       page.classList.toggle('active', active);
     });
@@ -900,27 +841,13 @@
     applyTheme();
     syncProviderSettings();
     dialog.showModal();
-    if (!$('modelShelf').hidden) refreshModelShelf();
-    setTimeout(() => (cfg.provider === 'cloud' ? $('apiKey') : (cfg.provider === 'local' ? $('model') : $('modelPicker'))).focus(), 50);
+    setTimeout(() => (cfg.provider === 'cloud' ? $('apiKey') : $('modelPicker')).focus(), 50);
   }
   $('settingsButton').addEventListener('click', openSettings);
   $('apiKeyButton').addEventListener('click', openSettings);
-  if (desktopApp) {
-    $('desktopControls').hidden = false;
-    document.querySelectorAll('[data-window-action]').forEach(button => button.addEventListener('click', () => {
-      window.chrome?.webview?.postMessage(`window:${button.dataset.windowAction}`);
-    }));
-    document.querySelector('.topbar').addEventListener('dblclick', event => {
-      if (!event.target.closest('button,a')) window.chrome?.webview?.postMessage('window:maximize');
-    });
-    document.querySelector('.topbar').addEventListener('pointerdown', event => {
-      if (!event.target.closest('button,a')) window.chrome?.webview?.postMessage('window:drag');
-    });
-  }
   document.querySelectorAll('[data-settings-tab]').forEach(button => button.addEventListener('click', () => setSettingsCategory(button.dataset.settingsTab)));
   $('developerOptionsEnabled').checked = localStorage.getItem('scriptfix.developerOptionsEnabled') === 'true';
   $('jsonOrganizerToggle').checked = localStorage.getItem('scriptfix.jsonOrganizerEnabled') === 'true';
-  $('betaFeaturesToggle').checked = localStorage.getItem('scriptfix.betaFeaturesEnabled') === 'true';
   renderDeveloperOptions();
   $('developerOptionsEnabled').addEventListener('change', event => {
     localStorage.setItem('scriptfix.developerOptionsEnabled', String(event.target.checked));
@@ -929,10 +856,6 @@
   $('jsonOrganizerToggle').addEventListener('change', event => {
     localStorage.setItem('scriptfix.jsonOrganizerEnabled', String(event.target.checked));
     applyDeveloperOptions();
-  });
-  $('betaFeaturesToggle').addEventListener('change', event => {
-    localStorage.setItem('scriptfix.betaFeaturesEnabled', String(event.target.checked));
-    renderDeveloperOptions();
   });
   $('languagePicker').addEventListener('change', event => i18n.setLanguage(event.target.value));
   document.addEventListener('scriptfix:languagechange', () => {
@@ -1001,58 +924,15 @@
     applyPalette();
   }));
   $('provider').addEventListener('change', syncProviderSettings);
-  $('model').addEventListener('change', () => {
-    if ($('provider').value === 'cloud') {
-      localStorage.setItem('scriptfix.model', $('model').value.trim() || DEFAULT_MODEL);
-      if (!$('usageSetup').hidden) prepareUsageSetup();
-      else renderUsage();
-    }
-  });
   $('modelPicker').addEventListener('change', () => {
     renderModelDetails();
     if ($('provider').value === 'cloud') {
       localStorage.setItem('scriptfix.model', $('modelPicker').value || DEFAULT_MODEL);
       if (!$('usageSetup').hidden) prepareUsageSetup();
       else renderUsage();
-    } else if ($('provider').value === 'puter') {
+    } else {
       localStorage.setItem('scriptfix.puterModel', $('modelPicker').value || DEFAULT_PUTER_MODEL);
     }
-  });
-  $('modelSearch').addEventListener('input', refreshModelShelf);
-  $('modelCatalog').addEventListener('change', () => { $('model').value = $('modelCatalog').value; });
-  $('installOllama').addEventListener('click', async () => {
-    const button = $('installOllama'); button.disabled = true; button.textContent = t('Opening setup…');
-    try {
-      const response = await fetch('/install-ollama', { method: 'POST' });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || `Could not start setup (${response.status}).`);
-      $('modelStatus').textContent = t('Ollama is installing in the background. ScriptFix will connect automatically when it is ready.');
-      if (desktopApp) beginDesktopSetup();
-      const deadline = Date.now() + 10 * 60 * 1000;
-      while (Date.now() < deadline) {
-        await new Promise(resolve => setTimeout(resolve, 5000));
-        const check = await fetch('/local-models', { cache: 'no-store' });
-        if (check.ok) { await refreshModelShelf(); showToast('Ollama is ready. Choose a model to download.'); return; }
-      }
-      $('modelStatus').textContent = t('Setup is taking longer than expected. When its window says Ollama is installed, select this shelf again to reconnect.');
-    } catch (error) { $('modelStatus').textContent = t('Couldn’t start the Ollama setup helper. {error}', { error: error.message }); }
-    finally { button.disabled = false; button.textContent = t('Install Ollama automatically'); }
-  });
-  $('installModel').addEventListener('click', async () => {
-    const model = $('modelCatalog').value;
-    if (!model) return;
-    const button = $('installModel'); button.disabled = true; button.textContent = t('Downloading…');
-    $('modelStatus').textContent = t('Downloading {model}. Keep ScriptFix open; the first download may take several minutes.', { model });
-    try {
-      const response = await fetch('/install-model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: model }) });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error?.message || `Download failed (${response.status}).`);
-      $('model').value = model; localStorage.setItem('scriptfix.localModel', model);
-      $('modelStatus').textContent = t('{model} is ready. It’s now selected for local chats.', { model });
-      showToast('Model downloaded and selected.');
-      await refreshModelShelf();
-    } catch (error) { $('modelStatus').textContent = t('Couldn’t download {model}. {error}', { model, error: error.message }); }
-    finally { button.disabled = false; button.textContent = t('Download'); }
   });
   $('saveSettings').addEventListener('click', () => {
     const provider = $('provider').value;
@@ -1064,8 +944,6 @@
       localStorage.setItem('scriptfix.model', $('modelPicker').value || DEFAULT_MODEL);
     } else if (provider === 'puter') {
       localStorage.setItem('scriptfix.puterModel', $('modelPicker').value || DEFAULT_PUTER_MODEL);
-    } else {
-      localStorage.setItem('scriptfix.localModel', $('model').value.trim() || DEFAULT_LOCAL_MODEL);
     }
     localStorage.setItem('scriptfix.provider', provider);
     dialog.close(); showToast('Settings saved on this device.');
@@ -1130,53 +1008,9 @@
   setChatMode('fix');
   applyTheme();
   applyPalette();
-  if (desktopApp) beginDesktopSetup();
   const savedActiveId = localStorage.getItem('scriptfix.activeChat');
   if (savedActiveId && savedChats.some(chat => chat.id === savedActiveId)) openChat(savedActiveId);
   $('appBootScreen').hidden = true;
-
-  async function beginDesktopSetup() {
-    const screen = $('ollamaSetupScreen');
-    const title = $('setupTitle');
-    const description = $('setupDescription');
-    const continueButton = $('setupContinue');
-    screen.hidden = false;
-    let attempts = 0;
-    while (attempts < 240) {
-      attempts++;
-      try {
-        const response = await fetch('/local-models', { cache: 'no-store' });
-        if (response.ok) { screen.hidden = true; return; }
-        const statusResponse = await fetch('/ollama-setup-status', { cache: 'no-store' });
-        const status = statusResponse.ok ? await statusResponse.json() : {};
-        if (status.state === 'error') {
-          title.textContent = 'Ollama setup needs attention';
-          description.textContent = status.message || 'The automatic setup did not finish. You can continue using the desktop app and retry from AI settings.';
-          continueButton.hidden = false;
-        } else if (status.state === 'installing') {
-          title.textContent = 'Installing Ollama';
-          description.textContent = 'The download is complete. Ollama is being installed on this computer.';
-          continueButton.hidden = true;
-        } else if (status.state === 'verifying') {
-          title.textContent = 'Verifying the download';
-          description.textContent = 'Checking the official installer before it runs.';
-          continueButton.hidden = true;
-        } else {
-          title.textContent = 'Downloading Ollama';
-          description.textContent = 'Getting the official installer. This can take a few minutes; ScriptFix will continue automatically when it’s ready.';
-          continueButton.hidden = true;
-        }
-      } catch {
-        title.textContent = 'Preparing your desktop AI';
-        description.textContent = 'Starting the local setup. This screen will close automatically when Ollama is ready.';
-      }
-      await new Promise(resolve => setTimeout(resolve, 2500));
-    }
-    title.textContent = 'Setup is taking longer than expected';
-    description.textContent = 'Ollama may still be downloading. You can keep waiting or continue and check AI settings later.';
-    continueButton.hidden = false;
-  }
-  $('setupContinue').addEventListener('click', () => { $('ollamaSetupScreen').hidden = true; });
 
   function puterFailureMessage(error) {
     const detail = String(error?.message || 'No additional error details were returned.');
@@ -1203,7 +1037,7 @@
     const userText = retryExisting ? '' : promptBox.value.trim();
     if (!retryExisting && !userText && !attachedFiles.length) { showToast('Write a message or attach one or more files first.'); promptBox.focus(); return; }
     const cfg = loadSettings();
-    if (localFileApp && !desktopApp) { showToast('Open ScriptFix AI from a local web server or hosted website to connect to an AI service.'); return; }
+    if (localFileApp) { showToast('Open ScriptFix AI from a local web server or hosted website to connect to an AI service.'); return; }
     if (cfg.provider === 'cloud' && !cfg.key) { openSettings(); showToast('Add your API key to get started.'); return; }
     const filesForRequest = retryExisting ? [] : attachedFiles;
     const displayText = [userText, ...filesForRequest.map(file => `📎 ${file.name}`)].filter(Boolean).join('\n');
@@ -1213,9 +1047,7 @@
       : chatMode === 'talk'
       ? 'You are ScriptFix AI in Talk About Code mode, a clear, curious, and friendly programming conversation partner. Help users understand code, explore concepts, compare technical approaches, and think through tradeoffs. Match the user’s experience level, explain terms plainly, and use short examples when they help. Do not provide a full replacement script unless the user asks for one. If code has a likely bug or risk, mention it clearly. Never claim to have executed code unless you actually did.'
       : 'You are ScriptFix AI in Fix Code mode, a careful and friendly programming assistant. Help users debug, explain, and improve code. When suggesting a corrected script, include a complete runnable version in a fenced code block with the language label. Explain the important changes briefly. Preserve the user’s intent. Call out assumptions and potentially destructive behavior. Never claim to have executed code unless you actually did.';
-    const localizedSystem = i18n.enabled
-      ? `${system}\nRespond entirely in ${i18n.locales[i18n.language].responseName}, unless the user requests another language.`
-      : system;
+    const localizedSystem = `${system}\n${t('Respond entirely in {language}, unless the user requests another language.', { language: i18n.locales[i18n.language].responseName })}`;
     if (retryExisting) {
       if (!activeChat?.messages?.some(message => message.role === 'user')) { showToast('There is no earlier message to retry.'); return; }
     } else {
@@ -1246,15 +1078,11 @@
         const chat = beginChat(); chat.messages.push({ id: newMessageId(), role: 'assistant', content: reply, display: reply, ...(sourceMessageId ? { sourceMessageId } : {}) }); persistChats();
         return;
       }
-      const local = cfg.provider === 'local';
-      const localRunner = location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname) && location.port !== '11434';
-      const endpoint = local ? (localRunner ? new URL('/local-chat', location.origin).href : DEFAULT_LOCAL_ENDPOINT) : cfg.endpoint;
       const headers = { 'Content-Type': 'application/json' };
-      if (!local) headers.Authorization = `Bearer ${cfg.key}`;
-      const response = await fetch(endpoint, {
+      headers.Authorization = `Bearer ${cfg.key}`;
+      const response = await fetch(cfg.endpoint, {
         method: 'POST', headers,
-        ...(local && desktopApp && !localRunner ? { targetAddressSpace: 'loopback' } : {}),
-        body: JSON.stringify({ model: local ? cfg.localModel : cfg.model, messages: [{ role: 'system', content: localizedSystem }, ...conversationMessages()], temperature: 0.2, stream: true })
+        body: JSON.stringify({ model: cfg.model, messages: [{ role: 'system', content: localizedSystem }, ...conversationMessages()], temperature: 0.2, stream: true })
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
@@ -1262,7 +1090,7 @@
         const apiMessage = apiError.message || `HTTP ${response.status}`;
         const apiCode = apiError.code || apiError.type || '';
         const requestId = response.headers.get('x-request-id') || 'not provided';
-        const detail = new Error(`${local ? 'Local Ollama' : 'API'} ${response.status}${apiCode ? ` (${apiCode})` : ''}: ${apiMessage}\nRequest ID: ${requestId}`);
+        const detail = new Error(`API ${response.status}${apiCode ? ` (${apiCode})` : ''}: ${apiMessage}\nRequest ID: ${requestId}`);
         detail.isApiResponse = true;
         if (apiCode === 'credit_balance_exhausted' || /no credits remaining|credit balance exhausted/i.test(apiMessage)) {
           detail.isCreditBalanceError = true;
@@ -1282,9 +1110,7 @@
       } else if (error.isApiResponse) {
         errorMessage = t('The API received the request but rejected it. Check the API error details below, then verify the key, model, and the selected organization or project in AI settings.\n\n{detail}', { detail: error.message });
       } else {
-        errorMessage = cfg.provider === 'local'
-          ? t('Ollama is a deprecated AI option, if this breaks, please resort to OpenAI or Puter, as this won’t be fixed.\n\n{detail}', { detail: error.message })
-          : cfg.provider === 'puter'
+        errorMessage = cfg.provider === 'puter'
           ? puterFailureMessage(error)
           : t('I couldn’t connect to the AI service. Check your network connection, API endpoint, and whether the provider allows requests from a browser (CORS).\n\n{detail}', { detail: error.message });
       }
